@@ -20,6 +20,19 @@
 
 ---
 
+## 2b. Research Questions
+
+Each RQ maps to a specific experiment/figure, so the paper answers them one by one.
+
+- **RQ1 (Reframing — main).** Can an on-device, calibrated *selective-triage* model reduce specialist referrals for pigmented paediatric skin disease at a fixed safety level, relative to a forced-choice classifier and to the human teledermatology referral rate (~41–47%)? → *risk–coverage, T1, F2.*
+- **RQ2 (Source-aware routing — the novelty).** Does routing by *uncertainty source* — separating image-quality (aleatoric) from diagnostic (epistemic) uncertainty into **retake** vs **refer** actions — improve the safety/efficiency trade-off over magnitude-based deferral and fixed thresholds? → *ablation T6.*
+- **RQ3 (Degradation — the open question).** Under simulated WhatsApp/JPEG degradation, does degradation manifest as *increased image-quality uncertainty* (correctly triggering retakes) rather than silent over-confident misclassification, and at what quality factor does reliable triage break down? → *F2, F3.*
+- **RQ4 (Distribution shift).** Do calibration and triage safety hold under cross-region population shift (leave-one-country-out on PASSION), or does the model become over-confident on unseen populations? → *F4, T3.*
+- **RQ5 (Safety gate).** Can a cost-sensitive impetiginization head flag secondary bacterial infection with high enough recall to prevent unsafe local treatment? → *T5.*
+- **RQ6 (Equity).** Is the *referral burden* equitable across Fitzpatrick types and countries — i.e., does the policy avoid disproportionately deferring darker-skin / out-of-distribution cases (equal referral burden, not just equal coverage, per Cresswell 2025)? → *T4.*
+
+---
+
 ## 3. The SharpXR isomorphism (why it's the winning shape)
 
 | SharpXR (MIRASOL 2025) | TRIDENT (this work) |
