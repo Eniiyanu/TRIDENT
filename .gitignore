@@ -18,4 +18,11 @@ __pycache__/
 .venv/
 venv/
 
+# Model artifacts — derived from patient data, large; keep out of git
+results/
+*.pt
+*.onnx
+*.tflite
+trident_tf/
+
 .claude/

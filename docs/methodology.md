@@ -95,7 +95,7 @@ def simulate_whatsapp(img, quality_factor, resize_factor=1.0):
 ## 5. Model architecture
 
 ### 5.1 Backbone
-EfficientNet-B0 (ImageNet-pretrained, ~5.3M params) → feature vector `z ∈ ℝ^1280`. (MobileNetV3-Small/Large as edge comparators.)
+EfficientNet-B0 (ImageNet-pretrained, **~4.02M params** with the original 1000-class classifier replaced by our three heads; the commonly-cited 5.3M includes that removed head) → feature vector `z ∈ ℝ^1280`. (MobileNetV3-Small/Large as edge comparators.)
 
 ### 5.2 Three heads
 - **Disease head:** `z_dis = W_dis z` → calibrated `p_dis = softmax(z_dis / T)`. Diagnostic uncertainty `u = 1 − max(p_dis)` (or calibrated entropy / conformal set size).
