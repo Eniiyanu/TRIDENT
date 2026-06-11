@@ -1,6 +1,6 @@
 # Abstract Draft (annotated, for understanding)
 
-**Project:** TRIDENT — uncertainty-source-aware triage for pigmented paediatric teledermatology (concept v2).
+**Project:** TRIDENT — uncertainty-source-aware triage for pigmented paediatric teledermatology
 **Purpose of this file:** a polished draft abstract you can react to, plus a plain-language breakdown of *every sentence* so the whole project clicks. Nothing here is final — numbers shown as `[X]` are placeholders to fill after experiments.
 
 ---

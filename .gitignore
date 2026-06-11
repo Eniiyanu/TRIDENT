@@ -1,7 +1,8 @@
 # Cloned upstream reference repo (has its own git history)
 PASSION_project/
 
-# PASSION dataset — sensitive pediatric imaging, must never be committed
+# PASSION dataset — sensitive pediatric imaging + metadata, must never be committed
+PASSION_MICCAI_2024/
 data/
 datasets/
 *.png

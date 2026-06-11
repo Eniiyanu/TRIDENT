@@ -5,8 +5,35 @@ Detailed, implementation-ready methodology. Pairs with `concept_v2_triage_head.m
 
 ---
 
-## 0. Research questions this methodology answers
-RQ1 referral reduction at fixed safety · RQ2 source-aware routing vs fixed thresholds · RQ3 degradation → correct uncertainty channel · RQ4 robustness to cross-region shift · RQ5 impetiginization safety gate · RQ6 referral-burden equity. (Full text in `concept_v2_triage_head.md §2b`.)
+## 0. Aim, research questions, and objectives
+
+### 0.1 Aim
+To develop and evaluate **TRIDENT** — a lightweight, on-device selective-triage model for pigmented paediatric teledermatology — that routes each case by the **source** of its uncertainty into one of three actions (**retake / treat / refer**), so as to reduce specialist referrals at a fixed safety level under realistic messaging-app image degradation and cross-region population shift.
+
+### 0.2 Research questions
+Each RQ maps to a specific experiment/figure (full discussion in `concept_v2_triage_head.md §2b`).
+
+- **RQ1 — Reframing (main).** Can an on-device, calibrated *selective-triage* model reduce specialist referrals for pigmented paediatric skin disease at a fixed safety level, relative to a forced-choice classifier and to the human teledermatology referral rate (~41–47%)? → *risk–coverage; T1, F2.*
+- **RQ2 — Source-aware routing (the novelty).** Does routing by *uncertainty source* — separating image-quality (aleatoric) from diagnostic (epistemic) uncertainty into **retake** vs **refer** actions — improve the safety/efficiency trade-off over magnitude-based deferral and fixed thresholds? → *ablation T6.*
+- **RQ3 — Degradation (the open question).** Under simulated WhatsApp/JPEG degradation, does degradation manifest as *increased image-quality uncertainty* (correctly triggering retakes) rather than silent over-confident misclassification, and at what quality factor does reliable triage break down? → *F2, F3.*
+- **RQ4 — Distribution shift.** Do calibration and triage safety hold under cross-region population shift (leave-one-country-out on PASSION), or does the model become over-confident on unseen populations? → *F4, T3.*
+- **RQ5 — Safety gate.** Can a cost-sensitive impetiginization head flag secondary bacterial infection with high enough recall to prevent unsafe local treatment? → *T5.*
+- **RQ6 — Equity.** Is the *referral burden* equitable across Fitzpatrick types and countries — i.e., does the policy avoid disproportionately deferring darker-skin / out-of-distribution cases (equal referral burden, not just equal coverage, per Cresswell 2025)? → *T4.*
+
+### 0.3 Specific objectives
+Each objective is a concrete, verifiable piece of work; the RQ(s) it serves are noted in brackets.
+
+- **O1 — Baseline.** Reproduce a PASSION EfficientNet-B0 classifier on the official 80/20 patient-level split as the field-default comparator (B1). *(→ RQ1)*
+- **O2 — Degradation suite.** Build a reproducible WhatsApp-JPEG degradation pipeline (QF 100→30, optional downscale/blur) plus the retake loop, and derive the free `1 − SSIM` quality-supervision target. *(→ RQ3)*
+- **O3 — Model.** Implement the EfficientNet-B0 backbone with three heads (disease, image-quality, impetiginization), the cost matrix, and both the cost-sensitive decision rule and the learnable triage head. *(→ RQ2, RQ5)*
+- **O4 — Calibration.** Calibrate predictions with temperature scaling and split-conformal prediction; report ECE, Brier, and coverage. *(→ RQ1, RQ4)*
+- **O5 — Referral reduction.** Quantify referrals per 100 patients at fixed safety versus the naive classifier and the ~41–47% human referral rate. *(→ RQ1)*
+- **O6 — Source-aware routing.** Run the headline ablation (T6): learned fusion vs fixed thresholds, and 3-action vs 2-action deferral. *(→ RQ2)*
+- **O7 — Degradation response.** Characterise the action mix versus quality factor and locate the QF at which reliable triage breaks down; confirm degradation shifts mass to *retake*, not silent misclassification. *(→ RQ3)*
+- **O8 — Shift robustness.** Evaluate calibration and triage safety under leave-one-country-out folds (Madagascar/Guinea/Malawi/Tanzania). *(→ RQ4)*
+- **O9 — Safety gate.** Validate impetiginization detection recall/precision/AUROC against the asymmetric clinical cost. *(→ RQ5)*
+- **O10 — Equity.** Assess referral-burden disparity across Fitzpatrick III–VI and across countries. *(→ RQ6)*
+- **O11 — Deployability.** Export to TFLite INT8 and verify model size, parameter count, and single-pass latency on a budget 2 GB Android device. *(efficiency constraint)*
 
 ---
 
