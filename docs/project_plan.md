@@ -31,8 +31,20 @@ In Sub-Saharan Africa there is roughly one dermatologist per million people, so 
 | 9 | Concept / "winning shape" locked | ✅ Done | [concept_v2_triage_head.md](concept_v2_triage_head.md) — SharpXR isomorphism, contributions, figures/tables |
 | 10 | Abstract draft + sentence-by-sentence rationale | ✅ Done | [abstract_draft.md](abstract_draft.md) |
 | 11 | Literature review & positioning | ✅ Done | `docs/literature/` (review, comprehensive review, blue-ocean, landscape) |
+| 12 | **`src/trident/` package (10 modules)** | ✅ Scaffolded + logic-tested | `config`, `data`, `degrade`, `model`, `triage`, `calibrate`, `metrics`, `train`, `export` — 6 pure-logic unit tests **PASS** |
+| 13 | Degradation suite (Phase 2) | ✅ Logic-tested | `degrade.py` — `simulate_whatsapp()`, `1−SSIM` target, blur/brightness held-outs |
+| 14 | Official split + LOCO (Phase 1) | ✅ Logic-tested | `data.py` — leakage-free splits; LOCO dict; Tanzania small-fold flag |
+| 15 | EfficientNet-B0 + 3 heads (Phase 3) | ✅ Logic-tested | `model.py` — `TridentNet` + `TridentLoss`; **4.02M params verified in NB01** |
+| 16 | Calibration (Phase 4) | ✅ Logic-tested | `calibrate.py` — temperature scaling + conformal (coverage 0.897 ≈ target 0.90 ✓) |
+| 17 | Triage rule + oracle + learnable head (Phase 5) | ✅ Logic-tested | `triage.py` — `cost_rule`, `oracle_action`, `build_triage_head`, threshold grid search |
+| 18 | Training loop (Phase 6) | ✅ Scaffolded | `train.py` — AdamW + cosine LR + early-stop on val macro-F1; **awaits GPU** |
+| 19 | Evaluation suite (Phase 7) | ✅ Logic-tested | `metrics.py` — macro-F1, ECE, risk–coverage/AURC, impetig, equity; all unit tests pass |
+| 20 | TFLite INT8 export (Phase 9) | ✅ Scaffolded | `export.py` — ONNX→TF→INT8 + latency; **awaits GPU run** |
+| 21 | Notebooks 01–04 generated | ✅ NB01 verified running | NB01 (CPU ✓); NB02/03/04 generated with SMOKE mode; **awaits GPU** |
+| 22 | Model artifacts protected from git | ✅ Done | `.gitignore` blocks `results/`, `*.pt`, `*.onnx`, `*.tflite`, `trident_tf/` |
+| 23 | nbstripout safeguard | ✅ Done | `.gitattributes` (filter configured); run `pip install nbstripout && nbstripout --install` once to activate |
 
-**In flight / not yet started:** everything in §5 onward (code). No model code exists yet — the next concrete action is **Phase 0** (read the official notebook) → **Phase 1** (data module).
+**In flight:** run NB02 in SMOKE mode on CPU (validates full train→eval pipeline without GPU) → submit MIRASOL/Alliance compute grant (deadline-sensitive) → run NB02–04 on GPU for real training results.
 
 ---
 

@@ -1,0 +1,4 @@
+# Strip notebook outputs on every `git add` so patient images (base64 embedded
+# in cell outputs) can never be committed accidentally.
+# One-time setup: pip install nbstripout && nbstripout --install
+*.ipynb filter=nbstripout diff=ipynb

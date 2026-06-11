@@ -1,0 +1,30 @@
+# Core ML
+torch
+torchvision
+timm
+
+# Image / degradation
+opencv-python
+scikit-image
+Pillow
+albumentations
+
+# Data / metrics
+numpy
+pandas
+scikit-learn
+scipy
+matplotlib
+seaborn
+
+# TFLite export chain
+tensorflow
+onnx
+onnx-tf
+
+# Notebook safety — strips outputs before commit (activate once: nbstripout --install)
+nbstripout
+
+# Utilities
+pyyaml
+tqdm
