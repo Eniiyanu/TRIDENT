@@ -1,7 +1,10 @@
-"""WhatsApp degradation simulation, the 1-SSIM quality target, and held-out degradations."""
+"""WhatsApp degradation simulation and held-out degradations.
+
+quality_target (1-SSIM) is kept for Notebook 01 visualisation only — the training
+pipeline uses the QF-based target (1 - QF/100) in data.py, not this function.
+"""
 import cv2
 import numpy as np
-from skimage.metrics import structural_similarity as ssim
 
 from .config import IMG_SIZE
 
@@ -20,11 +23,12 @@ def simulate_whatsapp(img_bgr, quality_factor, resize_factor=1.0):
 
 
 def quality_target(clean_bgr, degraded_bgr, at=IMG_SIZE):
-    """d = 1 - SSIM at the model input size. Range [0, 1]; higher = more information lost.
+    """1 - SSIM at model input size. For Notebook 01 illustration only.
 
-    This is the *free* supervision for the image-quality head: the reference (clean) image
-    exists only at training time. At deployment the head predicts d from the degraded image.
+    Training uses 1 - QF/100 (in data.py) — that signal is stronger because SSIM
+    at 224×224 is insensitive to JPEG artefacts after resize (~0.03 regardless of QF).
     """
+    from skimage.metrics import structural_similarity as ssim
     a = cv2.resize(clean_bgr, (at, at))
     b = cv2.resize(degraded_bgr, (at, at))
     return 1.0 - float(ssim(a, b, channel_axis=2))

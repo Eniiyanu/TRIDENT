@@ -1,11 +1,20 @@
 """EfficientNet-B0 backbone + three heads, and the multi-task loss.
 
+Two architectures:
+  - TridentNet      : single-branch. All three heads read the deep pooled feature z.
+  - TridentNetDual  : dual-branch. Disease + impetiginization read z; the quality
+                      head taps a SHALLOW backbone stage (where low-level JPEG/blur
+                      artefacts live) instead of the semantic deep feature. This
+                      decouples "can I see the lesion?" from "what is the lesion?",
+                      fixing the entanglement that made the single-branch quality
+                      head read clean images as mildly degraded.
+
 Verified: ~4.02M params (the commonly-cited 5.3M includes the original 1000-class head we drop).
 """
 import torch
 import torch.nn as nn
 
-from .config import N_CLASSES
+from .config import N_CLASSES, IMG_SIZE
 
 
 class TridentNet(nn.Module):
@@ -22,7 +31,7 @@ class TridentNet(nn.Module):
         self.feat_dim = d
         self.drop = nn.Dropout(0.3)
         self.disease = nn.Linear(d, n_cls)
-        self.quality = nn.Linear(d, 1)     # -> sigmoid -> [0,1], predicts 1-SSIM
+        self.quality = nn.Linear(d, 1)     # -> sigmoid -> [0,1], predicts degradation severity
         self.impetig = nn.Linear(d, 1)
 
     def forward(self, x, return_feat=False):
@@ -32,6 +41,65 @@ class TridentNet(nn.Module):
         if return_feat:
             return out, z
         return out
+
+
+class TridentNetDual(nn.Module):
+    """Dual-branch variant. Disease + impetiginization read the deep pooled feature z
+    (1280-d, post conv-head); the quality head taps a SHALLOW EfficientNet stage via a
+    forward hook, global-average-pools it, and passes it through a small MLP.
+
+    Rationale: image-quality is a low-level signal (compression blocks, blur) that lives
+    in early layers, whereas disease identity is semantic and lives in the deep feature.
+    Sharing z across all heads let the dominant disease signal swamp the quality head
+    (clean images read as q-hat ~0.24 instead of 0). Tapping shallow features for quality
+    de-correlates the two so q-hat tracks the applied JPEG degradation.
+
+    forward(x, return_feat=True) returns (out_tuple, z) for the learnable triage head.
+    """
+    def __init__(self, n_cls=N_CLASSES, pretrained=True, backbone="efficientnet_b0",
+                 shallow_stage=2):
+        super().__init__()
+        import timm
+        self.backbone = timm.create_model(backbone, pretrained=pretrained,
+                                           num_classes=0, global_pool="avg")
+        d = self.backbone.num_features
+        self.feat_dim = d
+
+        # Register a forward hook on a shallow block stage to capture its feature map.
+        blocks = self.backbone.blocks                      # timm EfficientNet stage container
+        self.shallow_stage = min(shallow_stage, len(blocks) - 1)
+        self._shallow = None
+        blocks[self.shallow_stage].register_forward_hook(self._save_shallow)
+
+        # Infer the shallow channel count with a dry forward (robust across timm versions).
+        with torch.no_grad():
+            self.backbone(torch.zeros(1, 3, IMG_SIZE, IMG_SIZE))
+        shallow_ch = int(self._shallow.shape[1])
+
+        self.drop = nn.Dropout(0.3)
+        self.disease = nn.Linear(d, n_cls)
+        self.impetig = nn.Linear(d, 1)
+        self.q_pool = nn.AdaptiveAvgPool2d(1)
+        self.quality = nn.Sequential(                      # shallow GAP -> [0,1] (via sigmoid in loss)
+            nn.Linear(shallow_ch, 64), nn.ReLU(), nn.Dropout(0.3), nn.Linear(64, 1)
+        )
+
+    def _save_shallow(self, module, inp, out):
+        self._shallow = out
+
+    def forward(self, x, return_feat=False):
+        z = self.backbone(x)                               # fires the hook -> self._shallow
+        s = self.q_pool(self._shallow).flatten(1)          # (B, shallow_ch)
+        zd = self.drop(z)
+        out = (self.disease(zd), self.quality(s).squeeze(1), self.impetig(zd).squeeze(1))
+        if return_feat:
+            return out, z
+        return out
+
+
+def build_model(arch="single", **kw):
+    """Factory: arch in {'single', 'dual'} -> TridentNet / TridentNetDual."""
+    return {"single": TridentNet, "dual": TridentNetDual}[arch](**kw)
 
 
 class TridentLoss(nn.Module):

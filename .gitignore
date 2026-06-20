@@ -3,6 +3,7 @@ PASSION_project/
 
 # PASSION dataset — sensitive pediatric imaging + metadata, must never be committed
 PASSION_MICCAI_2024/
+PASSION_MICCAI_2024.zip
 data/
 datasets/
 *.png
@@ -20,9 +21,14 @@ venv/
 
 # Model artifacts — derived from patient data, large; keep out of git
 results/
+result-eval/
 *.pt
 *.onnx
 *.tflite
 trident_tf/
+
+# Dead / build artifacts
+azure_ml/
+trident_code*.zip
 
 .claude/

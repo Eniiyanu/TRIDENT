@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TRIDENT Architecture Diagram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #canvas-container {
+      width: 1400px;
+      height: 800px;
+      background: #ffffff;
+      position: relative;
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+    text {
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 800">
+      <defs>
+        <!-- Arrowhead Marker (Sharp academic style) -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 2 L 8 5 L 0 8 z" fill="#18181b"/>
+        </marker>
+        
+        <!-- Screen Clip Path for Phone Rounded Corners -->
+        <clipPath id="screen-clip">
+          <rect x="73" y="305" width="134" height="250" rx="12" ry="12"/>
+        </clipPath>
+
+        <!-- Technical Dot Grid Pattern -->
+        <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="0.75" fill="#e4e4e7" />
+        </pattern>
+
+        <!-- Gaussian Blur Filter for Dataset Skin Image (Muted to 3.5 for clarity of context) -->
+        <filter id="lesion-blur">
+          <feGaussianBlur stdDeviation="3.5" />
+        </filter>
+      </defs>
+
+      <!-- Grid Background -->
+      <rect width="100%" height="100%" fill="url(#dot-grid)" />
+
+      <!-- Outer Frame & Technical Borders -->
+      <rect x="15" y="15" width="1370" height="770" fill="none" stroke="#e4e4e7" stroke-width="1.5" />
+      
+      <!-- Crop Marks / Crosshairs in Corners -->
+      <!-- Top-Left -->
+      <line x1="10" y1="15" x2="20" y2="15" stroke="#a1a1aa" stroke-width="1"/>
+      <line x1="15" y1="10" x2="15" y2="20" stroke="#a1a1aa" stroke-width="1"/>
+      <!-- Top-Right -->
+      <line x1="1380" y1="15" x2="1390" y2="15" stroke="#a1a1aa" stroke-width="1"/>
+      <line x1="1385" y1="10" x2="1385" y2="20" stroke="#a1a1aa" stroke-width="1"/>
+      <!-- Bottom-Left -->
+      <line x1="10" y1="785" x2="20" y2="785" stroke="#a1a1aa" stroke-width="1"/>
+      <line x1="15" y1="780" x2="15" y2="790" stroke="#a1a1aa" stroke-width="1"/>
+      <!-- Bottom-Right -->
+      <line x1="1380" y1="785" x2="1390" y2="785" stroke="#a1a1aa" stroke-width="1"/>
+      <line x1="1385" y1="780" x2="1385" y2="790" stroke="#a1a1aa" stroke-width="1"/>
+
+      <!-- DIAGRAM TITLE -->
+      <text x="700" y="55" font-size="28" font-weight="900" text-anchor="middle" fill="#18181b" letter-spacing="4">TRIDENT ARCHITECTURE</text>
+      <text x="700" y="76" font-size="11" font-weight="600" text-anchor="middle" fill="#71717a" letter-spacing="2">UNCERTAINTY-SOURCE-AWARE SELECTIVE TRIAGE PIPELINE</text>
+
+      <!-- COLUMN TITLES -->
+      <g opacity="0.8">
+        <text x="140" y="125" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a" letter-spacing="1">COL 1 — INPUT</text>
+        <text x="358" y="125" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a" letter-spacing="1">COL 2 — BACKBONE</text>
+        <text x="660" y="125" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a" letter-spacing="1">COL 3 — HEADS</text>
+        <text x="930" y="125" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a" letter-spacing="1">COL 4 — CALIBRATION</text>
+        <text x="1170" y="125" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a" letter-spacing="1">COL 5 — TRIAGE</text>
+        <text x="1355" y="125" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a" letter-spacing="1">OUTPUTS</text>
+      </g>
+
+      <!-- COLUMN SEPARATORS (Subtle dashed lines) -->
+      <g stroke="#e4e4e7" stroke-width="1.25" stroke-dasharray="6,6">
+        <line x1="250" y1="140" x2="250" y2="730" />
+        <line x1="490" y1="140" x2="490" y2="730" />
+        <line x1="820" y1="140" x2="820" y2="730" />
+        <line x1="1040" y1="140" x2="1040" y2="730" />
+      </g>
+
+      <!-- ==================== COLUMN 1: INPUT ==================== -->
+      <!-- Smartphone silhouette (technical drawing style) -->
+      <rect x="65" y="280" width="150" height="300" rx="20" ry="20" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <!-- Screen boundary -->
+      <rect x="73" y="305" width="134" height="250" rx="12" ry="12" fill="#ffffff" stroke="#e4e4e7" stroke-width="1"/>
+      <!-- Speaker & Camera notches -->
+      <line x1="120" y1="293" x2="160" y2="293" stroke="#18181b" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="110" cy="293" r="3.5" fill="#18181b"/>
+      
+      <!-- Real Skin Image embedded & blurred gently for privacy/artistic schematic look -->
+      <image href="skin_lesion_real.png" x="73" y="305" width="134" height="250" preserveAspectRatio="xMidYMid slice" clip-path="url(#screen-clip)" filter="url(#lesion-blur)"/>
+      
+      <!-- Labels -->
+      <text x="140" y="615" font-size="12.5" font-weight="700" text-anchor="middle" fill="#18181b">WhatsApp JPEG</text>
+      <text x="140" y="635" font-size="11.5" font-weight="500" text-anchor="middle" fill="#71717a">(QF 30–100)</text>
+
+      <!-- Connection Arrow Col 1 -> Col 2 -->
+      <line x1="215" y1="430" x2="262" y2="430" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+
+      <!-- ==================== COLUMN 2: BACKBONE (U-Net Encoder Style) ==================== -->
+      <!-- Dashed box enclosing the shared backbone stages -->
+      <rect x="260" y="235" width="220" height="375" rx="8" ry="8" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="370" y="630" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a">EfficientNet-B0 Backbone (4.02M params)</text>
+
+      <!-- Stage 1 Block -->
+      <text x="285" y="358" font-size="10.5" font-weight="800" text-anchor="middle" fill="#18181b">24</text>
+      <rect x="275" y="370" width="20" height="120" rx="3" ry="3" fill="#e4e4e7" stroke="#18181b" stroke-width="1.25"/>
+      <line x1="295" y1="430" x2="315" y2="430" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- Stage 2 Block -->
+      <text x="330" y="328" font-size="10.5" font-weight="800" text-anchor="middle" fill="#18181b">80</text>
+      <rect x="320" y="340" width="20" height="180" rx="3" ry="3" fill="#a1a1aa" stroke="#18181b" stroke-width="1.25"/>
+      <line x1="340" y1="430" x2="360" y2="430" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- Stage 3 Block -->
+      <text x="375" y="298" font-size="10.5" font-weight="800" text-anchor="middle" fill="#18181b">192</text>
+      <rect x="365" y="310" width="20" height="240" rx="3" ry="3" fill="#52525b" stroke="#18181b" stroke-width="1.25"/>
+      <line x1="385" y1="430" x2="405" y2="430" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- Stage 4 Block -->
+      <text x="420" y="268" font-size="10.5" font-weight="800" text-anchor="middle" fill="#18181b">320</text>
+      <rect x="410" y="280" width="20" height="300" rx="3" ry="3" fill="#18181b" stroke="#18181b" stroke-width="1.25"/>
+
+      <!-- Output node z -->
+      <circle cx="430" cy="430" r="5.5" fill="#18181b" stroke="#ffffff" stroke-width="2"/>
+      <text x="442" y="420" font-size="13.5" font-weight="800" fill="#18181b">z ∈ ℝ¹²⁸⁰</text>
+
+
+      <!-- ==================== COLUMN 3: HEADS (Multi-channel Stacked Card Style) ==================== -->
+      <!-- Forking arrow from z -->
+      <!-- Main horizontal trunk -->
+      <line x1="430" y1="430" x2="490" y2="430" stroke="#18181b" stroke-width="1.5"/>
+      <!-- Vertical branch -->
+      <line x1="490" y1="284" x2="490" y2="584" stroke="#18181b" stroke-width="1.5"/>
+      <!-- Top branch arrow -->
+      <line x1="490" y1="284" x2="542" y2="284" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <!-- Middle branch arrow -->
+      <line x1="490" y1="434" x2="542" y2="434" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <!-- Bottom branch arrow -->
+      <line x1="490" y1="584" x2="542" y2="584" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- 1. Disease Head (Greenish Multi-channel Stack) -->
+      <g>
+        <rect x="558" y="231" width="220" height="90" rx="4" ry="4" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
+        <rect x="554" y="235" width="220" height="90" rx="4" ry="4" fill="#d1fae5" stroke="#34d399" stroke-width="1"/>
+        <rect x="550" y="239" width="220" height="90" rx="4" ry="4" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+        <text x="660" y="275" font-size="14.5" font-weight="800" text-anchor="middle" fill="#065f46">Disease Head</text>
+        <text x="660" y="300" font-size="11.5" font-weight="500" text-anchor="middle" fill="#047857">Linear(1280 → 4)</text>
+      </g>
+
+      <!-- 2. Quality Head (Blueish Multi-channel Stack) -->
+      <g>
+        <rect x="558" y="381" width="220" height="90" rx="4" ry="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+        <rect x="554" y="385" width="220" height="90" rx="4" ry="4" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+        <rect x="550" y="389" width="220" height="90" rx="4" ry="4" fill="#f8fafc" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="660" y="425" font-size="14.5" font-weight="800" text-anchor="middle" fill="#1e40af">Quality Head</text>
+        <text x="660" y="450" font-size="11.5" font-weight="500" text-anchor="middle" fill="#1d4ed8">Linear(1280 → 1)</text>
+      </g>
+
+      <!-- 3. Impetig Head (Reddish Multi-channel Stack) -->
+      <g>
+        <rect x="558" y="531" width="220" height="90" rx="4" ry="4" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+        <rect x="554" y="535" width="220" height="90" rx="4" ry="4" fill="#fee2e2" stroke="#f87171" stroke-width="1"/>
+        <rect x="550" y="539" width="220" height="90" rx="4" ry="4" fill="#18181b" stroke="#ef4444" stroke-width="1.5"/>
+        <text x="660" y="575" font-size="14.5" font-weight="800" text-anchor="middle" fill="#fef2f2">Impetig Head</text>
+        <text x="660" y="600" font-size="11.5" font-weight="500" text-anchor="middle" fill="#fca5a5">Linear(1280 → 1)</text>
+      </g>
+
+
+      <!-- ==================== COLUMN 4: CALIBRATION ==================== -->
+      <!-- Disease Head output arrow to Temperature Scaling -->
+      <line x1="770" y1="284" x2="832" y2="284" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="801" y="274" font-size="12" font-weight="700" font-style="italic" text-anchor="middle" fill="#047857">p_disease</text>
+
+      <!-- Quality Head output arrow to Conformal Prediction -->
+      <line x1="770" y1="434" x2="832" y2="434" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="801" y="424" font-size="12" font-weight="700" text-anchor="middle" fill="#1d4ed8">q̂</text>
+
+      <!-- Impetig Head output arrow to Triage (bypasses Col 4) -->
+      <line x1="770" y1="584" x2="1098" y2="584" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="825" y="574" font-size="12" font-weight="700" text-anchor="middle" fill="#b91c1c">p̂_imp</text>
+
+      <!-- Calibration & Conformal Prediction Bounding Box -->
+      <rect x="830" y="210" width="200" height="280" rx="8" ry="8" fill="none" stroke="#d4d4d8" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="930" y="505" font-size="11" font-weight="700" text-anchor="middle" fill="#71717a">Post-hoc Calibration</text>
+
+      <!-- 1. Temperature Scaling Box -->
+      <rect x="840" y="249" width="180" height="70" rx="4" ry="4" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+      <text x="930" y="279" font-size="13" font-weight="700" text-anchor="middle" fill="#18181b">Temperature Scaling</text>
+      <text x="930" y="301" font-size="12" font-weight="500" text-anchor="middle" fill="#71717a">(T = 1.78)</text>
+
+      <!-- 2. Conformal Prediction Box -->
+      <rect x="840" y="399" width="180" height="70" rx="4" ry="4" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.25"/>
+      <text x="930" y="429" font-size="13" font-weight="700" text-anchor="middle" fill="#18181b">Conformal Prediction</text>
+      <text x="930" y="451" font-size="12" font-weight="500" text-anchor="middle" fill="#71717a">(q̂ = 0.892)</text>
+
+
+      <!-- ==================== COLUMN 5: TRIAGE ==================== -->
+      <!-- Temp Scaling output to Triage -->
+      <line x1="1020" y1="284" x2="1102" y2="284" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="1035" y="274" font-size="12" font-weight="700" text-anchor="middle" fill="#4b5563">p̃</text>
+
+      <!-- Conformal Pred output to Triage -->
+      <line x1="1020" y1="434" x2="1028" y2="434" stroke="#18181b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- Triage Decision Diamond Block -->
+      <polygon points="1170,170 1310,430 1170,690 1030,430" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <polygon points="1170,178 1302,430 1170,682 1038,430" fill="none" stroke="#a1a1aa" stroke-width="1" stroke-dasharray="3,3"/>
+      
+      <!-- u calculation -->
+      <text x="1170" y="295" font-size="13.5" font-weight="800" text-anchor="middle" fill="#18181b">u = 1 − max(p̃)</text>
+
+      <!-- Rule 1: Retake (Simplified to prevent border overflow) -->
+      <text x="1170" y="355" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1e40af">
+        q̂ ≥ τ_q <tspan font-weight="900" fill="#2563eb"> ──▶ RETAKE</tspan>
+      </text>
+
+      <!-- Rule 2: Treat (Simplified to prevent border overflow) -->
+      <text x="1170" y="410" font-size="12.5" font-weight="600" text-anchor="middle" fill="#065f46">
+        u ≤ τ_u <tspan font-weight="900" fill="#10b981"> ──▶ TREAT</tspan>
+      </text>
+
+      <!-- Rule 3: Impetiginization Safety Gate (Simplified to prevent border overflow) -->
+      <text x="1170" y="470" font-size="12.5" font-weight="600" text-anchor="middle" fill="#991b1b">
+        p̂_imp ≥ τ_imp <tspan font-weight="900" fill="#ef4444"> ──▶ REFER ⚠</tspan>
+      </text>
+      <text x="1170" y="490" font-size="11" font-weight="700" font-style="italic" text-anchor="middle" fill="#b91c1c">(safety gate)</text>
+
+      <!-- Rule 4: Default -->
+      <text x="1170" y="550" font-size="12.5" font-weight="600" text-anchor="middle" fill="#374151">
+        default <tspan font-weight="900" fill="#18181b"> ──▶ REFER</tspan>
+      </text>
+
+
+      <!-- ==================== OUTPUTS (FAR RIGHT) ==================== -->
+      <!-- Connection arrows from Triage diamond to outputs -->
+      <path d="M 1260 325 C 1285 305, 1295 295, 1317 295" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="1310" y1="430" x2="1317" y2="430" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <path d="M 1260 535 C 1285 555, 1295 565, 1317 565" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- 1. Retake Capsule (Muted Blue) -->
+      <rect x="1325" y="270" width="65" height="50" rx="25" ry="25" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="1357.5" y="300" font-size="12" font-weight="900" text-anchor="middle" fill="#1e40af">Retake</text>
+
+      <!-- 2. Treat Capsule (Muted Green) -->
+      <rect x="1325" y="405" width="65" height="50" rx="25" ry="25" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+      <text x="1357.5" y="435" font-size="12" font-weight="900" text-anchor="middle" fill="#065f46">Treat</text>
+
+      <!-- 3. Refer Capsule (Muted Red) -->
+      <rect x="1325" y="540" width="65" height="50" rx="25" ry="25" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="1357.5" y="570" font-size="12" font-weight="900" text-anchor="middle" fill="#991b1b">Refer</text>
+
+
+      <!-- ==================== SCHEMATIC LEGEND (Bottom Left) ==================== -->
+      <g>
+        <!-- Legend Box -->
+        <rect x="25" y="670" width="370" height="95" rx="6" ry="6" fill="#fafafa" stroke="#e4e4e7" stroke-width="1" />
+        <text x="35" y="687" font-size="10.5" font-weight="800" fill="#71717a" letter-spacing="1">LEGEND</text>
+
+        <!-- Column 1 Items -->
+        <!-- Stacked Card Icon -->
+        <g transform="translate(35, 700)">
+          <rect x="4" y="0" width="16" height="12" rx="1.5" ry="1.5" fill="#fef2f2" stroke="#fca5a5" stroke-width="0.5"/>
+          <rect x="2" y="2" width="16" height="12" rx="1.5" ry="1.5" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.5"/>
+          <rect x="0" y="4" width="16" height="12" rx="1.5" ry="1.5" fill="#ffffff" stroke="#18181b" stroke-width="1"/>
+        </g>
+        <text x="65" y="711" font-size="10.5" font-weight="600" fill="#18181b">Stacked Model Head</text>
+
+        <!-- Backbone Stage Icon -->
+        <rect x="35" y="732" width="16" height="15" rx="2" ry="2" fill="#18181b" />
+        <text x="65" y="743" font-size="10.5" font-weight="600" fill="#18181b">Backbone Stage (Channels)</text>
+
+        <!-- Column 2 Items -->
+        <!-- Diamond Icon -->
+        <polygon points="213,697 220,705 213,713 206,705" fill="#ffffff" stroke="#18181b" stroke-width="1.25" />
+        <text x="230" y="711" font-size="10.5" font-weight="600" fill="#18181b">Triage Decision Block</text>
+
+        <!-- Capsule Icon -->
+        <rect x="206" y="734" width="15" height="10" rx="5" ry="5" fill="#18181b" />
+        <text x="230" y="743" font-size="10.5" font-weight="600" fill="#18181b">Final Output Action</text>
+      </g>
+
+
+      <!-- Subtle Metadata labels in bottom corners for blueprint feel -->
+      <text x="415" y="755" font-size="8.5" font-family="monospace" fill="#a1a1aa">SYS_REF: TRIDENT_V2_SCHEMATIC // COLOR EDITION</text>
+      <text x="1375" y="755" font-size="8.5" font-family="monospace" fill="#a1a1aa" text-anchor="end">SCALE: 1.00 (A4 LANDSCAPE // 16:9 VIEW)</text>
+    </svg>
+  </div>
+</body>
+</html>

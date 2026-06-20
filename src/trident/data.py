@@ -13,7 +13,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from .config import CLS2IDX, IMG_SIZE, IMAGENET_MEAN, IMAGENET_STD, QF_SWEEP, RESIZE_CHOICES, SEED, N_CLASSES
-from .degrade import simulate_whatsapp, quality_target
+from .degrade import simulate_whatsapp
 
 
 # --- frames -----------------------------------------------------------------
@@ -133,12 +133,18 @@ class PassionDataset(_DatasetBase):
         if bgr is None:
             bgr = np.zeros((IMG_SIZE, IMG_SIZE, 3), np.uint8)
         if self.fixed_qf is not None:
-            deg = simulate_whatsapp(bgr, self.fixed_qf, self.fixed_resize)
+            applied_qf = self.fixed_qf
+            deg = simulate_whatsapp(bgr, applied_qf, self.fixed_resize)
         elif self.train and random.random() < self.degrade_p:
-            deg = simulate_whatsapp(bgr, random.choice(QF_SWEEP), random.choice(RESIZE_CHOICES))
+            applied_qf = random.choice(QF_SWEEP)
+            deg = simulate_whatsapp(bgr, applied_qf, random.choice(RESIZE_CHOICES))
         else:
+            applied_qf = 100
             deg = bgr
-        q = quality_target(bgr, deg)
+        # QF-based quality target: 1 - QF/100 spans [0, 0.70] and varies meaningfully
+        # with compression level. SSIM at 224x224 is insensitive to JPEG (targets ≈ 0.03
+        # regardless of QF after resize), so the head never learned to discriminate quality.
+        q = 1.0 - applied_qf / 100.0
         img = PILImage.fromarray(cv2.cvtColor(cv2.resize(deg, (IMG_SIZE, IMG_SIZE)), cv2.COLOR_BGR2RGB))
         x = self.tf(img)
         return x, int(r["disease_idx"]), int(r["impetig_int"]), torch.tensor(q, dtype=torch.float32)

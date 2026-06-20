@@ -203,12 +203,14 @@ PyTorch -> ONNX -> TF SavedModel -> **TFLite INT8**, then report model size and 
 > Google's **`ai-edge-torch`** (`pip install ai-edge-torch`) which converts PyTorch->TFLite directly —
 > swap it in at step 2.'''))
 nb04.append(("code", SETUP))
-nb04.append(("code", r'''ckpt = REPO/"results"/"best_model.pt"
+nb04.append(("code", DATA))
+nb04.append(("code", r'''ARCH = "single"   # "single" | "dual" — must match the checkpoint
+ckpt = REPO/"results"/"best_model.pt"
 assert ckpt.exists(), "Train first (Notebook 02) to produce results/best_model.pt"
-net = M.TridentNet(pretrained=False).to("cpu")
+net = M.build_model(ARCH, pretrained=False).to("cpu")
 net.load_state_dict(torch.load(ckpt, map_location="cpu")); net.eval()
 n_params = sum(p.numel() for p in net.parameters())/1e6
-print(f"params: {n_params:.2f}M")'''))
+print(f"[{ARCH}] params: {n_params:.2f}M")'''))
 nb04.append(("md", "## 1. Export to ONNX, then SavedModel, then INT8 TFLite"))
 nb04.append(("code", r'''from src.trident import export as X
 _ensure([("onnx","onnx"),("onnx-tf","onnx_tf"),("tensorflow","tensorflow")])
@@ -226,9 +228,17 @@ for p in test_f["path"].sample(min(150, len(test_f)), random_state=0):
 out, size_mb = X.tflite_int8(sm, reps, out=str(REPO/"results"/"trident_int8.tflite"))
 print(f"TFLite INT8: {out}  ({size_mb:.2f} MB)")'''))
 nb04.append(("md", "## 2. Latency benchmark (host CPU as ARM proxy)"))
-nb04.append(("code", r'''lat = X.benchmark_latency(str(REPO/"results"/"trident_int8.tflite"), n=50)
+nb04.append(("code", r'''import json, platform
+lat = X.benchmark_latency(str(REPO/"results"/"trident_int8.tflite"), n=50)
+deploy = {"arch": ARCH, "params_millions": round(float(n_params), 3),
+          "tflite_int8_size_mb": round(float(size_mb), 3),
+          "median_latency_ms": round(float(lat), 2),
+          "host_cpu": platform.processor() or platform.machine()}
+with open(REPO/"results"/"deploy_profile.json", "w") as fh:
+    json.dump(deploy, fh, indent=2)
 print(f"median single-image latency: {lat:.1f} ms  | size {size_mb:.2f} MB | params {n_params:.2f}M")
-print("Report these in Table 1; confirm single-pass (no MC-dropout/ensembles).")'''))
+print("Saved results/deploy_profile.json -> use for Table in Sect. 6 (Impact in RCS).")
+print("NB: host CPU is an upper-bound proxy; a Cortex-A55 will differ — report the host and note this.")'''))
 write_nb(nb04, os.path.join(HERE, "04_export_tflite.ipynb"))
 
 print("DONE")

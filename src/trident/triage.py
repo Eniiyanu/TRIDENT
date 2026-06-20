@@ -31,6 +31,42 @@ def cost_rule(p_dis, q, p_imp, tau_imp=0.5, tau_q=0.5, tau_u=0.3):
     return act
 
 
+def confidence_only_rule(p_dis, tau_u=0.3):
+    """Magnitude-based deferral BASELINE (T6): the standard selective-prediction policy.
+
+    Uses ONLY diagnostic confidence u = 1 - max p. It cannot express 'retake' (no quality
+    signal) and has no impetiginization safety gate -- so a blurry image and a genuinely
+    ambiguous case are indistinguishable, and an impetiginized case can be sent to 'treat'.
+    This isolates the value of TRIDENT's source-aware routing.
+
+    Returns (N,) action indices over {treat, refer} only (never retake).
+    """
+    p_dis = np.asarray(p_dis, dtype=float)
+    u = 1.0 - p_dis.max(axis=1)
+    act = np.full(len(p_dis), ACT2IDX["refer"], dtype=int)
+    act[u <= tau_u] = ACT2IDX["treat"]
+    return act
+
+
+def select_tau_u_confidence(p_dis, true_class, impetig, pred_class,
+                            tau_u_grid=None, safety_floor=0.05):
+    """Pick tau_u for the confidence-only baseline on the validation split (min mean cost
+    subject to the same TREAT safety floor used for the cost rule). Returns dict."""
+    tau_u_grid = tau_u_grid if tau_u_grid is not None else np.linspace(0.1, 0.5, 9)
+    pred_class = np.asarray(pred_class); true_class = np.asarray(true_class)
+    best = None
+    for tu in tau_u_grid:
+        act = confidence_only_rule(p_dis, tu)
+        treat = act == ACT2IDX["treat"]
+        treat_err = np.mean(pred_class[treat] != true_class[treat]) if treat.sum() else 0.0
+        if treat_err > safety_floor:
+            continue
+        cost = total_cost(act, true_class, pred_class, impetig)
+        if best is None or cost < best["cost"]:
+            best = {"tau_u": float(tu), "cost": cost, "treat_err": float(treat_err)}
+    return best
+
+
 def oracle_action(true_class, impetig, applied_d, teacher_class, teacher_conf,
                   d_thresh=0.5, conf_thresh=0.7):
     """Cost-optimal action per *training* image, used to supervise the learnable head.
