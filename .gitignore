@@ -31,4 +31,9 @@ trident_tf/
 azure_ml/
 trident_code*.zip
 
+# Claude Code — local config, settings, and session artifacts (never commit)
 .claude/
+.claude.json
+.claude.json.backup
+.mcp.json
+CLAUDE.local.md
