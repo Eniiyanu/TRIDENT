@@ -28,11 +28,16 @@ impetiginization safety (T5), risk–coverage (AURC), and referral-burden equity
 - `YOUR_KAGGLE_USERNAME/trident-results` — best_model.pt + triage_head.pt  ← upload this first""")
 
 # ── Cell 1: Setup ─────────────────────────────────────────────────────────────
-code(f"""import subprocess, sys, os
+code(f"""import subprocess, sys, os, glob
 subprocess.run([sys.executable, "-m", "pip", "install", "-q",
                 "timm", "scikit-image", "albumentations", "opencv-python-headless"], check=False)
 
-sys.path.insert(0, "{PATHS}/trident-code/trident_code_v2/src")
+# Self-locate the `trident` package under /kaggle/input (robust to dataset nesting)
+_hits = glob.glob("/kaggle/input/**/trident/__init__.py", recursive=True)
+assert _hits, "trident package not found under /kaggle/input — check the trident-code dataset is attached"
+_src = os.path.dirname(os.path.dirname(_hits[0]))   # .../<something>/src  (parent of the package dir)
+sys.path.insert(0, _src)
+print("trident package dir:", _src)
 
 import numpy as np, pandas as pd, torch, matplotlib.pyplot as plt
 from trident import config, data, metrics, triage, calibrate

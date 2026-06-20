@@ -31,19 +31,21 @@ md(r"""# TRIDENT — Kaggle Training Notebook (Phases 5–6)
 > Delete from Kaggle once training is complete and results are downloaded.""")
 
 # ── Cell 1: Install deps + path setup ────────────────────────────────────────
-code(r"""# ── 1. Install dependencies & wire up the src/trident package ───────────────
-import subprocess, sys, os
+code(r"""# ── 1. Install dependencies & wire up the trident package ───────────────────
+import subprocess, sys, os, glob
 subprocess.run([sys.executable, "-m", "pip", "install", "-q",
                 "timm", "scikit-image", "albumentations", "opencv-python-headless"], check=False)
 
-# Point Python at the uploaded code dataset
-CODE_ROOT = "/kaggle/input/trident-code"
-if CODE_ROOT not in sys.path:
-    sys.path.insert(0, CODE_ROOT)
+# Self-locate the `trident` package under /kaggle/input (robust to dataset nesting)
+_hits = glob.glob("/kaggle/input/**/trident/__init__.py", recursive=True)
+assert _hits, "trident package not found under /kaggle/input — check the trident-code dataset is attached"
+_src = os.path.dirname(os.path.dirname(_hits[0]))   # parent of the package dir
+sys.path.insert(0, _src)
+print("trident package dir:", _src)
 
 import numpy as np, pandas as pd, torch, matplotlib.pyplot as plt
-from src.trident import config, data, metrics, triage, calibrate
-from src.trident import train as T, model as M
+from trident import config, data, metrics, triage, calibrate
+from trident import train as T, model as M
 
 config.seed_everything()
 DEVICE = config.get_device()

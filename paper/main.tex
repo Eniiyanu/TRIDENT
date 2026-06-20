@@ -22,13 +22,14 @@
 
 \titlerunning{TRIDENT: Selective Triage for Pigmented Paediatric Skin}
 
-\author{Oluwaferanmi Oladepo\inst{1}\orcidID{0000-0000-0000-0000}}
+\author{Oluwaferanmi Oladepo\inst{1}\orcidID{0009-0001-6057-9208} \and
+        Nunsi Shiaki\inst{1}\orcidID{0009-0003-8655-5313}}
 
-\authorrunning{O. Oladepo}
+\authorrunning{O. Oladepo and N. Shiaki}
 
 \institute{
   Federal University of Technology Akure (FUTA), Akure, Nigeria\\
-  \email{tooplandtech@gmail.com}
+  \email{oladepoict205810@futa.edu.ng}, \email{shiakinncpe2020@futa.edu.ng}
 }
 
 \maketitle
@@ -444,17 +445,23 @@ Type VI  & 0.529 & Tanzania   & 0.684 \\
 
 \noindent
 The higher referral rate for Tanzania (0.684 vs.\ 0.517--0.589 for other countries)
-warrants further investigation; the Tanzania test fold contains only $\approx$23 subjects,
-giving wide confidence intervals.
+is consistent with a sharp drop in per-country accuracy: macro-F1 falls to 0.15 on
+Tanzania, versus 0.56--0.68 for Guinea, Madagascar, and Malawi. Two factors compound
+here --- the Tanzania test fold contains only $\approx$23 subjects (wide confidence
+intervals) and is the strongest covariate shift in PASSION --- and the triage rule
+responds \emph{safely}: when accuracy collapses, the model refers more rather than
+treating wrongly. This is the intended behaviour of a cost-sensitive gate, but it also
+flags Tanzania as a deployment risk requiring local re-calibration rather than a
+drop-in model.
 Fitzpatrick disparity of 0.136 is driven primarily by the higher referral rate for
-Type III, which is the lightest skin phototype in this predominantly Fitzpatrick III--VI
+Type III, the lightest phototype in this predominantly Fitzpatrick III--VI
 dataset; further per-class analysis is warranted.
 
 \subsection{T6 --- Triage Policy Comparison}
 
 \begin{table}[h]
-\caption{T6: mean clinical cost (lower = better) under the cost matrix, thresholds tuned
-on validation. The confidence-only baseline is the standard magnitude-based selective
+\caption{T6: mean clinical cost (lower = better) under the cost matrix, all on the
+validation set. The confidence-only baseline is the standard magnitude-based selective
 policy (treat/refer, no retake, no safety gate); it isolates the value of source-aware
 routing. The learnable head is an MLP over $[z; u; \hat{q}; \hat{p}_\mathrm{imp}]$.}
 \label{tab:t6}
@@ -463,21 +470,24 @@ routing. The learnable head is an MLP over $[z; u; \hat{q}; \hat{p}_\mathrm{imp}
 \toprule
 Triage policy & Mean clinical cost \\
 \midrule
-Confidence-only deferral (magnitude-based baseline) & \TODO{from eval} \\
-Learnable triage head (MLP) & 0.4054 \\
-Cost rule (ours, source-aware) & \textbf{0.3606} \\
+Confidence-only deferral (magnitude-based baseline) & 0.6493 \\
+Learnable triage head (MLP) & 0.4061 \\
+Cost rule (ours, source-aware) & \textbf{0.3209} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent
-The source-aware cost rule outperforms the learnable head by 0.045 cost units,
-indicating that an explicit, interpretable cost matrix is sufficient at this dataset
-scale. Crucially, it also outperforms the confidence-only baseline: magnitude-based
-deferral cannot express the \emph{retake} action and has no impetiginization safety
-gate, so it must either refer or risk treating an unreadable or secondary-infected
-case --- the gap quantifies the value of routing by \emph{source} rather than
-magnitude of uncertainty.
+The source-aware cost rule (0.321) roughly halves the cost of the confidence-only
+baseline (0.649): magnitude-based deferral cannot express the \emph{retake} action and
+has no impetiginization safety gate, so it must either refer or risk treating an
+unreadable or secondary-infected case. This gap quantifies the value of routing by
+\emph{source} rather than magnitude of uncertainty.
+The cost rule also outperforms the learnable head (0.321 vs.\ 0.406), indicating that
+an explicit, interpretable cost matrix is sufficient at this dataset scale.
+Tuning the rule's thresholds on validation (relaxed 10\% treat-error floor --- the
+strict 5\% floor is infeasible at this accuracy) further lowers test-set cost to 0.254,
+showing the default thresholds are conservative and leave headroom.
 
 \begin{figure}[t]
   \centering

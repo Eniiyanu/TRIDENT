@@ -52,19 +52,44 @@ tp = T.predict(net, test_f, DEVICE, num_workers=0)
 tprob = scale(tp["logits"]); pred = tprob.argmax(1)
 
 # --- T6: triage policy comparison ---
+# Tuning with two safety floors (0.05 strict, 0.10 relaxed) — 0.05 may be infeasible.
 best = triage.select_thresholds(vprob, vp["q"], vp["p_imp"], vp["y"], vp["impetig"], vpred)
+best_relaxed = triage.select_thresholds(vprob, vp["q"], vp["p_imp"], vp["y"], vp["impetig"], vpred,
+                                        safety_floor=0.10)
 best_cu = triage.select_tau_u_confidence(vprob, vp["y"], vp["impetig"], vpred)
 
 act_default = triage.cost_rule(tprob, tp["q"], tp["p_imp"])
+_b = best or best_relaxed
 act_tuned = triage.cost_rule(tprob, tp["q"], tp["p_imp"],
-                             tau_imp=best["tau_imp"], tau_q=best["tau_q"], tau_u=best["tau_u"]) if best else act_default
+                             tau_imp=_b["tau_imp"], tau_q=_b["tau_q"], tau_u=_b["tau_u"]) if _b else act_default
 act_conf = triage.confidence_only_rule(tprob, tau_u=(best_cu or {}).get("tau_u", 0.3))
 
-triage_costs = {
+triage_costs_test = {
     "cost_rule_default": round(float(triage.total_cost(act_default, tp["y"], pred, tp["impetig"])), 4),
     "cost_rule_tuned": round(float(triage.total_cost(act_tuned, tp["y"], pred, tp["impetig"])), 4),
     "confidence_only_baseline": round(float(triage.total_cost(act_conf, tp["y"], pred, tp["impetig"])), 4),
 }
+
+# --- T6 on the VAL split (consistent triple incl. the learnable head) ---
+vfeat = T.predict(net, val_f, DEVICE, num_workers=0, return_feat=True)
+vfp = scale(vfeat["logits"]); vfpred = vfp.argmax(1)
+v_rule = triage.cost_rule(vfp, vfeat["q"], vfeat["p_imp"])
+v_conf = triage.confidence_only_rule(vfp, tau_u=(best_cu or {}).get("tau_u", 0.3))
+triage_costs_val = {
+    "cost_rule": round(float(triage.total_cost(v_rule, vfeat["y"], vfpred, vfeat["impetig"])), 4),
+    "confidence_only_baseline": round(float(triage.total_cost(v_conf, vfeat["y"], vfpred, vfeat["impetig"])), 4),
+}
+head_path = REPO / "results" / "triage_head.pt"
+if head_path.exists():
+    head = triage.build_triage_head(net.feat_dim).to(DEVICE)
+    head.load_state_dict(torch.load(head_path, map_location=DEVICE)); head.eval()
+    u = 1 - vfp.max(1)
+    with torch.no_grad():
+        logit = head(torch.tensor(vfeat["z"]).float(), torch.tensor(u).float(),
+                     torch.tensor(vfeat["q"]).float(), torch.tensor(vfeat["p_imp"]).float())
+    v_head = logit.argmax(1).cpu().numpy()
+    triage_costs_val["learnable_head"] = round(float(
+        triage.total_cost(v_head, vfeat["y"], vfpred, vfeat["impetig"])), 4)
 
 # --- per-country macro-F1 ---
 country = test_f["country"].values
@@ -79,9 +104,11 @@ out = {
     "test_image_macro_f1": round(float(metrics.macro_f1(tp["y"], pred)), 4),
     "test_image_bal_acc": round(float(metrics.bal_acc(tp["y"], pred)), 4),
     "impetig": {k: round(float(v), 4) for k, v in metrics.impetig_metrics(tp["p_imp"], tp["impetig"]).items()},
-    "tuned_thresholds": best,
+    "tuned_thresholds_floor005": best,
+    "tuned_thresholds_floor010": best_relaxed,
     "tuned_tau_u_confidence": best_cu,
-    "triage_costs": triage_costs,
+    "triage_costs_test": triage_costs_test,
+    "triage_costs_val": triage_costs_val,
     "per_country_macro_f1": per_country_f1,
 }
 print(json.dumps(out, indent=2))
