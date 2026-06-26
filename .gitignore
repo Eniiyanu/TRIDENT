@@ -37,3 +37,6 @@ trident_code*.zip
 .claude.json.backup
 .mcp.json
 CLAUDE.local.md
+
+
+*.html

@@ -172,7 +172,7 @@
       <text x="792.5" y="380" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8" class="mono">q̂</text>
 
       <!-- Impetig Head bypasses calibration, goes directly to triage logic -->
-      <path d="M 765 555 L 1050 555" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      
       <text x="792.5" y="545" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" class="mono">p̂_imp</text>
 
       <!-- Temperature Scaling Box - Emerald Green Theme -->
@@ -187,47 +187,45 @@
 
 
       <!-- ==================== STAGE 5: TRIAGE LOGIC ==================== -->
-      <!-- Connections to Triage Logic (Color-Coded) -->
-      <line x1="995" y1="225" x2="1050" y2="225" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-green)"/>
-      <text x="1022.5" y="215" font-size="11" font-weight="700" text-anchor="middle" fill="#047857" class="mono">p̃</text>
+      <!-- Connections to Triage Logic (Color-Coded with diagonal entries) -->
+      <path d="M 995 225 L 1020 225 L 1050 300" fill="none" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="1015" y="215" font-size="11" font-weight="700" text-anchor="middle" fill="#047857" class="mono">p̃</text>
 
       <line x1="995" y1="390" x2="1050" y2="390" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
       <text x="1022.5" y="380" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8" class="mono">q̂</text>
 
-      <!-- Triage Logic Gate (Single Compact Decision Module) -->
-      <rect x="1050" y="190" width="220" height="400" fill="#ffffff" stroke="#18181b" stroke-width="1.5"/>
-      <text x="1160" y="222" font-size="13.5" font-weight="800" text-anchor="middle" fill="#18181b">Selective Triage Gate</text>
-      <line x1="1065" y1="235" x2="1255" y2="235" stroke="#18181b" stroke-width="1"/>
+      <!-- Impetig Head bypasses calibration, goes directly to triage logic -->
+      <path d="M 765 555 L 1020 555 L 1050 480" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <text x="792.5" y="545" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" class="mono">p̂_imp</text>
+
+      <!-- Triage Logic Gate (Single Compact Mathematical Module) -->
+      <rect x="1050" y="240" width="220" height="300" fill="#ffffff" stroke="#18181b" stroke-width="1.5"/>
+      <text x="1160" y="270" font-size="13" font-weight="800" text-anchor="middle" fill="#18181b">Triage Decision Logic</text>
+      <line x1="1065" y1="282" x2="1255" y2="282" stroke="#18181b" stroke-width="1"/>
       
-      <text x="1065" y="260" font-size="10.5" font-weight="700" fill="#71717a">Inputs:</text>
-      <text x="1065" y="280" font-size="10.5" fill="#18181b" class="mono">- p̃ (Calibrated Disease)</text>
-      <text x="1065" y="298" font-size="10.5" fill="#18181b" class="mono">- q̂ (Calibrated Quality)</text>
-      <text x="1065" y="316" font-size="10.5" fill="#18181b" class="mono">- p̂_imp (Impetig Prob)</text>
-      <text x="1065" y="334" font-size="10.5" fill="#18181b" class="mono">- u = 1 - max(p̃)</text>
+      <!-- Mathematical logic rules -->
+      <g font-size="11" font-weight="700" class="mono">
+        <text x="1070" y="318" fill="#2563eb">q̂ &lt; τ_q</text>
+        <text x="1170" y="318" fill="#2563eb">⟹ RETAKE</text>
 
-      <line x1="1065" y1="348" x2="1255" y2="348" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="1070" y="368" fill="#ef4444">p̂_imp ≥ τ_imp</text>
+        <text x="1170" y="368" fill="#ef4444">⟹ REFER</text>
 
-      <text x="1065" y="372" font-size="10.5" font-weight="700" fill="#71717a">Decision Rules:</text>
-      
-      <!-- Color-coded rules pointing directly to their corresponding outcomes -->
-      <text x="1065" y="398" font-size="11" font-weight="700" fill="#2563eb" class="mono">if q̂ &lt; τ_q:</text>
-      <text x="1080" y="416" font-size="11" font-weight="700" fill="#2563eb" class="mono">return RETAKE  # τ_q=0.892</text>
+        <text x="1070" y="418" fill="#10b981">u ≤ τ_u</text>
+        <text x="1170" y="418" fill="#10b981">⟹ TREAT</text>
 
-      <text x="1065" y="442" font-size="11" font-weight="700" fill="#ef4444" class="mono">elif p̂_imp &gt;= τ_imp:</text>
-      <text x="1080" y="460" font-size="11" font-weight="700" fill="#ef4444" class="mono">return REFER   # τ_imp=0.350</text>
+        <text x="1070" y="468" fill="#71717a">otherwise</text>
+        <text x="1170" y="468" fill="#71717a">⟹ REFER</text>
+      </g>
 
-      <text x="1065" y="486" font-size="11" font-weight="700" fill="#10b981" class="mono">elif u &lt;= τ_u:</text>
-      <text x="1080" y="504" font-size="11" font-weight="700" fill="#10b981" class="mono">return TREAT   # τ_u=0.150</text>
-
-      <text x="1065" y="530" font-size="11" font-weight="700" fill="#71717a" class="mono">else:</text>
-      <text x="1080" y="548" font-size="11" font-weight="700" fill="#71717a" class="mono">return REFER   # (fallback)</text>
+      <text x="1160" y="515" font-size="10" font-weight="600" text-anchor="middle" fill="#71717a" class="mono">where u = 1 - max(p̃)</text>
 
 
       <!-- ==================== OUTPUTS (FAR RIGHT) ==================== -->
       <!-- Connections from Triage Logic to Outputs (Color-Coded) -->
-      <line x1="1270" y1="225" x2="1310" y2="225" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <path d="M 1270 300 L 1295 225 L 1310 225" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
       <line x1="1270" y1="390" x2="1310" y2="390" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-green)"/>
-      <line x1="1270" y1="555" x2="1310" y2="555" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <path d="M 1270 480 L 1295 555 L 1310 555" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow-red)"/>
 
       <!-- Retake Badge -->
       <rect x="1310" y="195" width="70" height="60" rx="4" ry="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
