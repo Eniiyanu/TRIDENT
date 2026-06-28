@@ -104,9 +104,9 @@ def build_model(arch="single", **kw):
 
 class TridentLoss(nn.Module):
     """L = class-weighted CE(disease) + w_imp * BCE(impetig, up-weighted) + w_q * MSE(quality)."""
-    def __init__(self, class_weights=None, pos_weight=None, w_imp=1.0, w_q=1.0):
+    def __init__(self, class_weights=None, pos_weight=None, w_imp=1.0, w_q=1.0, label_smoothing=0.0):
         super().__init__()
-        self.ce = nn.CrossEntropyLoss(weight=class_weights)
+        self.ce = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=label_smoothing)
         self.bce = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
         self.mse = nn.MSELoss()
         self.w_imp = w_imp

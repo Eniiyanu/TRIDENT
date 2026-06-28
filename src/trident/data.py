@@ -82,17 +82,22 @@ def impetig_pos_weight(frame):
 
 
 # --- torch Dataset ----------------------------------------------------------
-def make_transforms(train):
+def make_transforms(train, erasing=True):
     import torchvision.transforms as T
     norm = T.Normalize(IMAGENET_MEAN, IMAGENET_STD)
     if train:
-        return T.Compose([
+        augs = [
             T.RandomResizedCrop(IMG_SIZE, scale=(0.8, 1.0)),
             T.RandomHorizontalFlip(),
             T.RandomRotation(15),
-            T.ColorJitter(brightness=0.2, contrast=0.2),   # NO hue/saturation (fairness)
+            T.ColorJitter(brightness=0.3, contrast=0.3),   # NO hue/saturation (fairness)
             T.ToTensor(), norm,
-        ])
+        ]
+        if erasing:
+            # Occlude a random patch — forces the model to use global context,
+            # reducing reliance on texture shortcuts that don't transfer to WhatsApp photos.
+            augs.append(T.RandomErasing(p=0.25, scale=(0.02, 0.2), ratio=(0.3, 3.3)))
+        return T.Compose(augs)
     return T.Compose([T.Resize(int(IMG_SIZE * 1.14)), T.CenterCrop(IMG_SIZE), T.ToTensor(), norm])
 
 
@@ -132,6 +137,14 @@ class PassionDataset(_DatasetBase):
         bgr = cv2.imread(r["path"])
         if bgr is None:
             bgr = np.zeros((IMG_SIZE, IMG_SIZE, 3), np.uint8)
+        # Cap before JPEG encode: full-res clinical photos (2–4MP) make encode/decode
+        # ~100× slower with zero benefit — the quality target is QF-based, not resolution-based.
+        _MAX = IMG_SIZE * 2  # 448px
+        h, w = bgr.shape[:2]
+        if max(h, w) > _MAX:
+            _s = _MAX / max(h, w)
+            bgr = cv2.resize(bgr, (max(1, int(w * _s)), max(1, int(h * _s))),
+                             interpolation=cv2.INTER_AREA)
         if self.fixed_qf is not None:
             applied_qf = self.fixed_qf
             deg = simulate_whatsapp(bgr, applied_qf, self.fixed_resize)

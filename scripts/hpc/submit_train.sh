@@ -27,13 +27,14 @@ export PYTHONUNBUFFERED=1
 # Point timm/HuggingFace at the pre-downloaded cache (compute nodes have no internet)
 export HF_HOME=$SCRATCH/hf_cache
 export HUGGINGFACE_HUB_VERBOSITY=warning
+export HUGGINGFACE_HUB_OFFLINE=1
 
 cd $SCRATCH/MICCAI
 
 echo "Job $SLURM_JOB_ID  node $SLURMD_NODENAME  GPUs $CUDA_VISIBLE_DEVICES"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
-# ── multi-seed single-branch training (3 seeds) ───────────────────────────────
+# ── single-branch training (3 seeds) — the MICCAI model ──────────────────────
 echo "=== Single-branch multi-seed training ==="
 python scripts/hpc/train_hpc.py \
     --arch single \
@@ -42,13 +43,4 @@ python scripts/hpc/train_hpc.py \
     --patience 15 \
     --out_dir results/hpc_single
 
-# ── dual-branch training (seed 42 only — journal version) ─────────────────────
-echo "=== Dual-branch training (seed 42) ==="
-python scripts/hpc/train_hpc.py \
-    --arch dual \
-    --seeds 42 \
-    --epochs 60 \
-    --patience 15 \
-    --out_dir results/hpc_dual
-
-echo "=== Done. Results in results/hpc_single and results/hpc_dual ==="
+echo "=== Done. Results in results/hpc_single ==="

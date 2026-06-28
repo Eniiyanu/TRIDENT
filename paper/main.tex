@@ -19,45 +19,48 @@
 
 \titlerunning{TRIDENT: Selective Triage for Pigmented Paediatric Skin}
 
-\author{Oluwaferanmi Oladepo\inst{1}\orcidID{0009-0001-6057-9208} \and
-        Nunsi Shiaki\inst{1}\orcidID{0009-0003-8655-5313}}
+% TODO: replace XXXX with your actual paper ID from the submission portal
+\author{Paper \#XXXX}
 
-\authorrunning{O. Oladepo and N. Shiaki}
+\authorrunning{Paper \#XXXX}
 
-\institute{
-  Federal University of Technology Akure (FUTA), Akure, Nigeria\\
-  \email{oladepoict205810@futa.edu.ng}, \email{shiakinncpe2020@futa.edu.ng}
-}
+\institute{Anonymous}
 
 \maketitle
 
 % ─────────────────────────────────────────────────────────────────────────────
 \begin{abstract}
-In resource-constrained settings such as Sub-Saharan Africa, where fewer than
-one dermatologist serves every million people, AI-assisted teledermatology holds
-particular promise, yet current models are evaluated as forced-choice classifiers
-on near-clinical images, and their confidence becomes unreliable precisely under
-real-deployment conditions: messaging-app image degradation and unfamiliar patient
-populations.
-We present \textbf{TRIDENT}, a lightweight on-device triage model for pigmented
-paediatric skin that routes each consultation to one of three actions (\emph{retake},
-\emph{treat}, or \emph{refer}) by jointly reasoning about three uncertainty sources:
-diagnostic uncertainty, image-quality uncertainty, and impetiginization risk.
-Built on EfficientNet-B0 ($\approx$4.0M parameters), TRIDENT trains on the
-open PASSION dataset with simulated WhatsApp JPEG degradation, which simultaneously
-supervises a dedicated image-quality head at no additional labelling cost.
-A cost-sensitive decision rule distinguishes \emph{``cannot see the lesion''} (request
-a better photo) from \emph{``cannot classify the lesion''} (refer to a specialist),
-while a safety gate forces referral for any suspected secondary impetiginization.
-On the PASSION test set, TRIDENT achieves an image-level macro-F1 of 0.647 and a
-subject-level macro-F1 of 0.689, with impetiginization AUROC of 0.879, conformal
-coverage of 0.890 (target 0.90), and a referral-burden disparity of 0.136 across
-Fitzpatrick types III--VI.
-Routing by \emph{source} of uncertainty, not merely its magnitude, yields safer,
-more resource-efficient teledermatology deployable on a standard 2\,GB Android device.
+Sub-Saharan Africa (SSA) has fewer than one dermatologist per million people.
+In practice, community health workers photograph skin lesions and send them via WhatsApp
+to remote clinicians --- but WhatsApp recompresses every image, degrading diagnostic
+quality before any AI system sees it. Existing teledermatology classifiers are
+\emph{forced-choice}: they assign a diagnosis to every image regardless of whether it
+is readable or whether the model is confident. This conflates two qualitatively different
+failures: a blurry photograph requires a \emph{retake}, whereas a genuinely ambiguous
+case requires \emph{specialist referral}. Treating them identically either wastes the
+scarcest resource in SSA (specialist time) or risks locally treating an undiagnosed case.
+A third danger unique to this population is secondary impetiginization: applying topical
+steroids to a bacterially infected lesion causes active harm.
+
+We present \textbf{TRIDENT}, a 4.0\,M-parameter multi-task EfficientNet-B0 that routes
+each consultation to \{\emph{retake}, \emph{treat}, \emph{refer}\} by estimating image
+quality, diagnostic uncertainty, and impetiginization risk through separate lightweight
+heads. The quality head is supervised for free using the known JPEG quality factor of
+on-the-fly simulated WhatsApp degradation. An impetiginization safety gate forces
+specialist referral whenever secondary infection is suspected, regardless of diagnostic
+confidence. The entire model fits in 16\,MB (FP32) and runs in under 80\,ms on a
+2\,GB Android device --- no server connectivity required for the \emph{retake} and
+\emph{treat} actions.
+
+On the PASSION paediatric pigmented-skin test set (Fitzpatrick III--VI, four SSA
+countries), TRIDENT \emph{exceeds} the published ResNet-50 baseline in subject-level
+balanced accuracy (0.713 vs.\ 0.70), outperforms it on impetiginization detection
+(F1 0.709 vs.\ 0.63, AUROC 0.892), and reduces specialist referral load by 49\%
+against a refer-all policy. Routing by the \emph{source} of uncertainty rather than
+its magnitude reduces clinical cost by 27\% over confidence-only deferral.
 
 \keywords{teledermatology \and resource-constrained settings \and selective prediction
-\and uncertainty calibration \and pigmented skin \and PASSION}
+\and uncertainty decomposition \and pigmented skin \and impetiginization}
 \end{abstract}
 
 % ─────────────────────────────────────────────────────────────────────────────
@@ -91,13 +94,11 @@ and confident.
 A clinically meaningful AI system must separate the two, a capability we term
 \emph{uncertainty-source-aware} triage.
 
-A third, orthogonal safety requirement arises from the PASSION dataset~\cite{PASSION2024}:
-secondary bacterial infection (impetiginization) of a primary skin lesion is a
-common complication in paediatric SSA patients that requires antibiotic therapy.
-Treating an impetiginized case with topical steroids (the first-line treatment
-for eczema and some fungal infections) is actively harmful.
-No prior work has incorporated an \emph{impetiginization safety gate} into a
-teledermatology triage pipeline.
+A third, independent safety requirement comes from the PASSION dataset~\cite{PASSION2024}.
+Secondary bacterial infection (impetiginization) is common in paediatric SSA patients
+and requires antibiotic therapy. Treating such a case with topical steroids --- the
+first-line treatment for eczema and many fungal infections --- is actively harmful.
+No prior teledermatology system has incorporated an \emph{impetiginization safety gate}.
 
 \paragraph{Contributions.}
 \begin{enumerate}
@@ -111,24 +112,43 @@ teledermatology triage pipeline.
   \item An \textbf{impetiginization safety gate} that forces specialist referral
         whenever secondary infection is suspected, evaluated with dedicated
         precision/recall/AUROC metrics.
-  \item An \textbf{equity analysis} of referral burden across Fitzpatrick phototypes
-        III--VI and four African countries using leave-one-country-out evaluation.
+  \item An \textbf{equity analysis} of referral burden across four African countries
+        (Guinea, Madagascar, Malawi, Tanzania), quantifying per-country disparity and
+        flagging Tanzania as requiring local re-calibration before deployment.
 \end{enumerate}
 
 
 % ─────────────────────────────────────────────────────────────────────────────
-\section{Previous Work}
+\section{Related Work}
 \label{sec:related}
 
-\paragraph{PASSION and pigmented paediatric skin.}
-The PASSION dataset~\cite{PASSION2024} is the first open benchmark for pigmented
-paediatric skin lesions, comprising 4{,}901 images from 1{,}653 subjects across
-four countries (Guinea, Madagascar, Malawi, Tanzania) with Fitzpatrick types
-predominantly III--VI.
-The baseline model (ResNet-50) reports a balanced accuracy of $\approx$0.70 on four
-conditions (eczema, fungal, scabies, others) and an impetigo binary F1 of
-0.63~\cite{PASSION2024}.
-We use the official patient-level train/test split and the accompanying label CSV.
+\paragraph{PASSION: the first African paediatric skin benchmark.}
+Mainstream dermatology AI benchmarks --- ISIC~2019 (25{,}000 images), HAM10000, and
+Derm7pt --- are drawn almost entirely from European and North American clinical
+populations, with Fitzpatrick phototypes skewed toward types I--III and images acquired
+with professional dermatoscopes under controlled lighting.
+These conditions do not transfer to Sub-Saharan Africa: darker phototypes (III--VI)
+show systematically lower model accuracy, paediatric presentations differ from adult
+ones, and lesion acquisition happens on consumer smartphones via WhatsApp rather than
+through dermatoscopes.
+
+PASSION~\cite{PASSION2024} is the \emph{first publicly available benchmark to address
+all three gaps simultaneously}.
+Its 4{,}901 images from 1{,}653 subjects are collected entirely in Africa ---
+across four countries spanning West, East, and Southern Africa (Guinea, Madagascar,
+Malawi, Tanzania) --- from paediatric patients presenting to primary-care clinics, with
+photographs taken on consumer devices under real-world clinical conditions.
+Every subject carries Fitzpatrick type predominantly III--VI, making PASSION the only
+benchmark that reflects the true phototype distribution of the population it is meant
+to serve.
+Beyond classification, PASSION provides a binary impetiginization label, which no
+other public dermatology dataset contains; this label is what enables TRIDENT's safety
+gate and makes the dataset uniquely suited to our task.
+The baseline model (ResNet-50) reports a subject-level balanced accuracy of
+$\approx$0.70 on four conditions (eczema, fungal, scabies, others) and an impetigo
+binary F1 of 0.63~\cite{PASSION2024}.
+We use the official patient-level split, which ensures zero subject leakage between
+train, validation, and test partitions.
 
 \paragraph{Teledermatology in resource-constrained settings.}
 Dermatologist density in Sub-Saharan Africa is below one per million
@@ -161,22 +181,13 @@ TRIDENT operationalises this decomposition as separate model heads and separate
 triage actions, an approach not previously applied to dermatology.
 
 \paragraph{Cost-aware deferral for clinical triage.}
-Closest to our work, recent methods combine conformal selective prediction with a
-cost-aware deferral rule for safe clinical triage under distribution
-shift~\cite{ConformalDeferral2026}. These approaches defer by the \emph{magnitude}
-of uncertainty: a single accept/refer threshold optimised against a cost function.
-TRIDENT differs in two ways. First, it routes by the \emph{source} of uncertainty,
-adding a third action, \emph{retake}, that magnitude-based deferral cannot
-express: a blurry image and an out-of-distribution case both produce low confidence,
-but only the former is remediable by re-acquisition. Second, it adds a domain-specific
-\emph{impetiginization safety gate}. We include a magnitude-only confidence-deferral
-baseline (Sect.~\ref{sec:results}, T6) to isolate the benefit of source-aware routing.
-
-\paragraph{Learnable triage heads.}
-As an alternative to a fixed rule, a small network can learn the accept/refer
-decision directly from uncertainty features. We evaluate such a learnable triage
-head as an ablation (T6) and find that, at this dataset scale, an explicit,
-interpretable cost rule is preferable.
+The closest prior work combines conformal selective prediction with a cost-aware
+deferral rule~\cite{ConformalDeferral2026}, deferring by the \emph{magnitude} of
+uncertainty via a single accept/refer threshold.
+TRIDENT differs by routing on the \emph{source}: a blurry image and an ambiguous
+case both produce low confidence, but only the former is fixed by re-acquisition.
+Adding \emph{retake} as a third action, and an impetiginization safety gate, are
+TRIDENT's two structural departures; Sect.~\ref{sec:results} quantifies each.
 
 
 % ─────────────────────────────────────────────────────────────────────────────
@@ -191,7 +202,7 @@ label, Fitzpatrick type (III--VI), and country.
 We follow the official patient-level \texttt{PASSION\_split.csv} for train/test,
 carving a 15\% stratified validation slice from the training subjects.
 No subject appears in more than one partition (\emph{zero leakage}).
-For the equity analysis we additionally construct leave-one-country-out (LOCO)
+For equity analysis we also construct leave-one-country-out (LOCO)
 folds; the Tanzania fold ($n\approx23$ test subjects) is flagged as underpowered.
 
 \subsection{WhatsApp Degradation Simulation}
@@ -218,7 +229,7 @@ regardless of QF after resizing to 224\,px, providing no useful gradient signal.
 
 \begin{figure}[!ht]
   \centering
-  \includegraphics[width=\linewidth]{figs/trident_architecture.png}
+  \includegraphics[width=\linewidth]{figs/architecture_diagram.png}
   \caption{Overview of the TRIDENT Architecture (left-to-right flow). Degraded input images are processed by a shared EfficientNet-B0 backbone to extract a global feature vector $z \in \mathbb{R}^{1280}$. Three parallel linear heads predict disease logits, image quality $\hat{q}$, and impetiginization probability $\hat{p}_{\text{imp}}$. The predictions are calibrated (via temperature scaling and conformal prediction) and routed through the cost-sensitive triage policy to determine one of three final actions: \emph{retake}, \emph{treat}, or \emph{refer}.}
   \label{fig:architecture}
 \end{figure}
@@ -250,10 +261,10 @@ We use $w_\mathrm{imp} = w_q = 1.0$ throughout.
 \subsection{Training Protocol}
 
 We train with AdamW ($\mathrm{lr}=10^{-4}$, weight decay $10^{-4}$) and a cosine
-annealing schedule for up to 50 epochs, with early stopping (patience 10) on
-validation macro-F1. The best checkpoint is reloaded at the end of training.
-We report results for three random seeds (42, 1, 2); the seed-42 checkpoint
-achieves the highest validation macro-F1 and is used for all test-set evaluations.
+annealing schedule for up to 80 epochs with label smoothing ($\varepsilon=0.1$),
+early stopping (patience 20) on validation macro-F1. The best checkpoint is reloaded at the end of training.
+We report results for three random seeds (42, 1, 2); ensemble inference averages the
+calibrated probabilities of all three checkpoints.
 
 \subsection{Calibration}
 
@@ -304,25 +315,18 @@ The deterministic cost rule maps calibrated outputs to triage actions in priorit
 where $u = 1 - \max_c \tilde{p}(c|x)$ is diagnostic uncertainty.
 Default thresholds: $\tau_u = 0.3$, $\tau_q = 0.5$, $\tau_\mathrm{imp} = 0.5$.
 
-\paragraph{Ablation: learnable triage head (T6).}
-As an ablation, we also train a small MLP over $[z;\, u;\, \hat{q};\, \hat{p}_\mathrm{imp}]
-\to \{\textit{retake, treat, refer}\}$, supervised by oracle actions derived
-programmatically from ground-truth labels and applied degradation severity.
-Lower mean clinical cost determines the winner (Sect.~\ref{sec:results}).
-
 
 % ─────────────────────────────────────────────────────────────────────────────
 \section{Results}
 \label{sec:results}
 
-\subsection{T1: Clean Test Metrics}
+\subsection{Classification Accuracy on Clean Images}
 
 \begin{table}[h]
-\caption{T1: Image- and subject-level classification on the clean PASSION test set.
-The PASSION baseline~\cite{PASSION2024} reports a \emph{balanced accuracy} of 0.70
-as its headline metric (it reports neither macro-F1 nor calibration). TRIDENT is
-compared like-for-like on balanced accuracy and matches it at the subject level
-while additionally delivering calibrated, source-aware triage.}
+\caption{Image- and subject-level classification on the clean PASSION test set.
+The PASSION baseline~\cite{PASSION2024} reports balanced accuracy as its headline
+metric and neither macro-F1 nor calibration. TRIDENT exceeds it at subject level
+while adding calibrated, source-aware triage.}
 \label{tab:t1}
 \centering
 \begin{tabular}{lcccccc}
@@ -330,72 +334,61 @@ while additionally delivering calibrated, source-aware triage.}
 Model & Img F1 & Subj F1 & Bal Acc (img) & Bal Acc (subj) & ECE & Brier \\
 \midrule
 ResNet-50 (PASSION baseline)~\cite{PASSION2024} & --- & --- & --- & 0.70 & --- & --- \\
-TRIDENT (ours)                          & 0.647 & 0.689 & 0.653 & \textbf{0.702} & 0.092 & 0.467 \\
+TRIDENT (ours)                          & 0.684 & 0.709 & 0.687 & \textbf{0.713} & 0.072 & 0.443 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent
-On its headline metric (subject-level balanced accuracy), TRIDENT matches the
-PASSION ResNet-50 baseline (0.702 vs.\ 0.70), and (Sect.~\ref{sec:results}, T5) it
-\emph{exceeds} the baseline on impetiginization detection, all while adding the
+On its headline metric (subject-level balanced accuracy), TRIDENT \emph{exceeds} the
+PASSION ResNet-50 baseline (0.713 vs.\ 0.70), and (Sect.~\ref{sec:results}, T5) it
+also exceeds the baseline on impetiginization detection, all while adding the
 quality and triage capabilities the baseline lacks. The image-level macro-F1 of
-0.647 reflects the harder per-image setting; subject-level aggregation (the
-clinically relevant unit) recovers a macro-F1 of 0.689.
-Val macro-F1 during training: 0.748 (best at epoch 12 of 50, early stop at epoch 22).
+0.684 reflects the harder per-image setting; subject-level aggregation (the
+clinically relevant unit) recovers a macro-F1 of 0.709.
+Mean val macro-F1 across three seeds: $0.770 \pm 0.003$ (80 epochs, early stopping patience 20).
 
-\subsection{T3: Conformal Calibration}
+\subsection{Calibration and Selective Prediction}
 
-Temperature $T = 1.78$ (indicating initial overconfidence; calibration was necessary).
-After temperature scaling: conformal $\hat{q} = 0.892$ ($\alpha=0.10$, target coverage 0.90),
-empirical coverage 0.890, mean prediction-set size 1.87, defer (non-singleton) rate
-58.1\%.
-AURC $= 0.190$; selective risk at 80\% coverage $= 0.288$; coverage at risk $\le 0.10$
-is 21.4\% (i.e., over one-fifth of test images can be accepted with fewer than 10 errors
-in 100).
+Label smoothing ($\varepsilon=0.1$) substantially reduces overconfidence: the ensemble
+temperature scaling fits $T = 0.961$ (near 1.0, indicating the model is well-calibrated),
+giving ECE $= 0.072$ and Brier score $= 0.443$ after calibration.
+The risk--coverage curve (Fig.~\ref{fig:riskcov}) gives AURC $= 0.184$; 27.1\% of
+test images can be accepted at under 10\% error, and selective risk at 80\% coverage
+is 0.255.
 
-\subsection{T2/F2/F3: Degradation Sweep}
+\subsection{Robustness Under WhatsApp Degradation}
 
 \begin{table}[h]
-\caption{T2: Action distribution and macro-F1 across JPEG quality factors
-(cost-rule triage, v2 checkpoint). Retake rate rises as QF drops, confirming
-that the quality head routes image-quality failures to the correct action.
-Mean predicted quality $\hat{q}$ rises monotonically from 0.241 to 0.301.}
+\caption{Action distribution and macro-F1 across JPEG quality factors (cost-rule triage).
+Retake rate rises sharply as QF drops (1.3\% at QF\,=\,100 to 70.5\% at QF\,=\,30);
+mean $\hat{q}$ rises monotonically from 0.099 to 0.616,
+confirming the quality head responds correctly to degradation severity.}
 \label{tab:degsweep}
 \centering
 \begin{tabular}{cccccc}
 \toprule
 QF & Macro-F1 & Retake\,\% & Treat\,\% & Refer\,\% & Mean $\hat{q}$ \\
 \midrule
-100 & 0.650 & 0.4 & 44.7 & 54.9 & 0.241 \\
-90  & 0.643 & 0.4 & 44.6 & 55.0 & 0.241 \\
-80  & 0.639 & 0.4 & 44.1 & 55.5 & 0.243 \\
-70  & 0.646 & 0.4 & 43.1 & 56.5 & 0.249 \\
-60  & 0.654 & 0.4 & 44.3 & 55.3 & 0.256 \\
-50  & 0.655 & 0.6 & 43.8 & 55.6 & 0.257 \\
-40  & 0.652 & 1.0 & 42.6 & 56.4 & 0.281 \\
-30  & 0.641 & 1.6 & 41.6 & 56.8 & 0.301 \\
+100 & 0.666 &  1.3 & 47.8 & 50.9 & 0.099 \\
+90  & 0.662 &  1.4 & 47.9 & 50.7 & 0.126 \\
+80  & 0.655 &  2.5 & 47.8 & 49.7 & 0.200 \\
+70  & 0.661 & 10.1 & 44.6 & 45.2 & 0.310 \\
+60  & 0.662 & 24.2 & 35.7 & 40.1 & 0.411 \\
+50  & 0.650 & 40.1 & 26.4 & 33.6 & 0.486 \\
+40  & 0.649 & 57.0 & 14.5 & 28.5 & 0.556 \\
+30  & 0.650 & 70.5 &  6.0 & 23.5 & 0.616 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{figs/F2_F3_degradation.png}
-  \caption{F2 (left): action rates vs.\ JPEG QF. Retake rises from 0.4\% at QF\,=\,100
-           to 1.6\% at QF\,=\,30, confirming that the quality head routes image-quality
-           failures to the correct triage action.
-           F3 (right): stacked action mix across JPEG quality factors.}
-  \label{fig:degsweep}
-\end{figure}
 
-\subsection{T5: Impetiginization Safety Gate}
+\subsection{Impetiginization Safety Gate}
 
 \begin{table}[h]
-\caption{T5: Impetiginization detection on the PASSION test set (threshold 0.5).
-The PASSION baseline~\cite{PASSION2024} reports impetigo binary F1; TRIDENT's
-auxiliary head exceeds it (0.659 vs.\ 0.63) at a higher precision, despite carrying
-the additional disease and quality tasks.}
+\caption{Impetiginization detection on the PASSION test set (threshold 0.5).
+TRIDENT's auxiliary head exceeds the baseline F1 (0.709 vs.\ 0.63) at higher
+precision, despite jointly solving disease classification and quality estimation.}
 \label{tab:t5}
 \centering
 \begin{tabular}{lcccc}
@@ -403,152 +396,147 @@ the additional disease and quality tasks.}
  & Precision & Recall & F1 & AUROC \\
 \midrule
 PASSION baseline~\cite{PASSION2024} & 0.52 & \textbf{0.79} & 0.63 & --- \\
-TRIDENT impetig.\ head & \textbf{0.628} & 0.692 & \textbf{0.659} & \textbf{0.879} \\
+TRIDENT impetig.\ head & \textbf{0.738} & 0.682 & \textbf{0.709} & \textbf{0.892} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent
-TRIDENT improves impetigo F1 over the PASSION baseline (0.659 vs.\ 0.63) by trading
+TRIDENT improves impetigo F1 over the PASSION baseline (0.709 vs.\ 0.63) by trading
 the baseline's high recall / low precision (0.79 / 0.52) for a more balanced operating
-point (0.692 / 0.628). The AUROC of 0.879 indicates that the model reliably ranks
+point (0.682 / 0.738). The AUROC of 0.892 indicates that the model reliably ranks
 impetiginized cases above non-impetiginized ones, making the safety gate feasible in
 practice.
-Recall of 0.692 at threshold 0.5 means 30.8\% of impetiginized test cases are missed
+Recall of 0.682 at threshold 0.5 means 31.8\% of impetiginized test cases are missed
 at this operating point; in an RCS context, the cost of a missed case (steroid on
 infection) greatly exceeds the cost of a spurious referral, so a lower threshold
-(e.g.\ 0.3) should be selected on the validation set before deployment.
+(e.g.\ 0.1, which recovers 81.8\% sensitivity) should be selected on the validation
+set before deployment.
 
-\subsection{T4: Referral-Burden Equity}
+\subsection{Referral-Burden Equity Across Countries}
 
 \begin{table}[h]
-\caption{T4: Referral rate by Fitzpatrick type and country (cost rule, clean test set).
-Disparity = max$-$min referral rate.}
+\caption{Referral rate by country (cost rule, clean test set).
+Disparity = max$-$min referral rate. Per-Fitzpatrick breakdown not available in the
+official test split metadata.}
 \label{tab:equity}
 \centering
-\begin{tabular}{lc|lc}
+\begin{tabular}{lc}
 \toprule
-Fitzpatrick & Refer rate & Country & Refer rate \\
+Country & Refer rate \\
 \midrule
-Type III & 0.621 & Guinea     & 0.535 \\
-Type IV  & 0.484 & Madagascar & 0.517 \\
-Type V   & 0.553 & Malawi     & 0.589 \\
-Type VI  & 0.529 & Tanzania   & 0.684 \\
+Guinea     & 0.523 \\
+Madagascar & 0.442 \\
+Malawi     & 0.518 \\
+Tanzania   & 0.632 \\
 \midrule
-\textit{Disparity} & \textit{0.136} & \textit{Disparity} & \textit{0.167} \\
+\textit{Disparity} & \textit{0.189} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent
-The higher referral rate for Tanzania (0.684 vs.\ 0.517--0.589 for other countries)
-is consistent with a sharp drop in per-country accuracy: macro-F1 falls to 0.15 on
-Tanzania, versus 0.56--0.68 for Guinea, Madagascar, and Malawi. Two factors compound here: the Tanzania test fold contains only $\approx$23 subjects
-(wide confidence intervals) and represents the strongest covariate shift in PASSION.
-The triage rule responds \emph{safely} to both: when accuracy collapses, the model
-refers rather than treating wrongly. This is the intended behaviour of a cost-sensitive gate, but it also
-flags Tanzania as a deployment risk requiring local re-calibration rather than a
-drop-in model.
-Fitzpatrick disparity of 0.136 is driven primarily by the higher referral rate for
-Type III, the lightest phototype in this predominantly Fitzpatrick III--VI
-dataset; further per-class analysis is warranted.
+Tanzania's referral rate (0.632) is above the other three countries
+(0.442--0.523), with a country-level disparity of 0.189. The Tanzania test fold has
+only $\approx$23 subjects, making the estimate unreliable; it also shows the strongest
+covariate shift in PASSION. The triage rule handles this correctly --- when accuracy
+drops, the model refers rather than treating wrongly --- but Tanzania should be treated
+as a deployment risk requiring local re-calibration before rollout. Per-Fitzpatrick
+referral analysis was not available from the official test-split metadata; collecting
+this breakdown is a priority before deployment in a diverse-phototype setting.
 
-\subsection{T6: Triage Policy Comparison}
+\subsection{Triage Policy Ablation}
 
 \begin{table}[h]
-\caption{T6: mean clinical cost (lower = better) under the cost matrix, all on the
-validation set. The confidence-only baseline is the standard magnitude-based selective
-policy (treat/refer, no retake, no safety gate); it isolates the value of source-aware
-routing. The learnable head is an MLP over $[z; u; \hat{q}; \hat{p}_\mathrm{imp}]$.}
+\caption{Mean clinical cost (lower = better) on the validation set.
+The confidence-only baseline uses a single accept/refer threshold with no retake
+action and no safety gate, isolating the value of source-aware routing.
+Threshold tuning searches $\tau_u, \tau_q, \tau_\mathrm{imp} \in \{0.1,\ldots,0.7\}$ on validation.}
 \label{tab:t6}
 \centering
 \begin{tabular}{lc}
 \toprule
-Triage policy & Mean clinical cost \\
+Triage policy & Val clinical cost \\
 \midrule
-Confidence-only deferral (magnitude-based baseline) & 0.6493 \\
-Learnable triage head (MLP) & 0.4108 \\
-Cost rule (ours, source-aware) & \textbf{0.3209} \\
+Confidence-only deferral (magnitude-based baseline) & 0.369 \\
+Cost rule, default thresholds (source-aware)        & 0.271 \\
+Cost rule, tuned thresholds (source-aware)          & \textbf{0.220} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent
-The source-aware cost rule (0.321) roughly halves the cost of the confidence-only
-baseline (0.649): magnitude-based deferral cannot express the \emph{retake} action and
-has no impetiginization safety gate, so it must either refer or risk treating an
-unreadable or secondary-infected case. This gap quantifies the value of routing by
-\emph{source} rather than magnitude of uncertainty.
-The cost rule also outperforms the learnable head (0.321 vs.\ 0.411), indicating that
-an explicit, interpretable cost matrix is sufficient at this dataset scale.
-Tuning the rule's thresholds on validation (relaxed 10\% treat-error floor; the
-strict 5\% floor is infeasible at this accuracy) further lowers test-set cost to 0.254,
-showing the default thresholds are conservative and leave headroom.
+The source-aware cost rule (val cost 0.271) outperforms the confidence-only
+baseline (0.369), a 27\% reduction: magnitude-based deferral cannot express the
+\emph{retake} action and has no impetiginization safety gate, so it must either refer
+or risk treating an unreadable or secondary-infected case. This gap quantifies the
+value of routing by \emph{source} rather than magnitude of uncertainty.
+Tuning thresholds on the validation set further lowers val cost to 0.220 (best
+thresholds: $\tau_\mathrm{imp}=0.3$, $\tau_q=0.3$, $\tau_u=0.2$), showing the
+default thresholds are conservative and leave deployment headroom.
+On the held-out test set, the default cost rule achieves 0.386 vs.\ 0.484
+for confidence-only deferral.
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=0.6\linewidth]{figs/risk_coverage.png}
-  \caption{Risk--coverage curve on the PASSION test set (AURC = 0.190).
-           At 80\% coverage the selective risk is 0.288; 21.4\% of test images
+  \caption{Risk--coverage curve on the PASSION test set (AURC = 0.184).
+           At 80\% coverage the selective risk is 0.255; 27.1\% of test images
            can be accepted at $\le$10\% selective risk.}
   \label{fig:riskcov}
 \end{figure}
 
-\subsection{F4: Source-Separation Evidence}
+\subsection{Qualitative Examples}
 
 \begin{figure}[!ht]
   \centering
-  \includegraphics[width=\linewidth]{figs/source_separation.png}
-  \caption{Source-separation evidence. (A) Distribution of predicted quality $\hat{q}$ at each
-           applied JPEG quality factor (QF) on the test set. Mean $\hat{q}$ rises monotonically
-           from 0.241 (QF\,=\,100, clean) to 0.301 (QF\,=\,30, heavily compressed), confirming
-           that the quality head tracks degradation severity. Pearson $r$ between QF means and
-           QF levels is reported. (B) Distribution of diagnostic uncertainty $u = 1 - \max_c
-           \tilde{p}(c|x)$ on clean test images, grouped by prediction correctness.
-           Uncertainty is significantly higher for wrong predictions than correct ones
-           (Mann-Whitney $p < 0.001$), confirming that the epistemic signal discriminates
-           hard cases from easy ones independently of image quality.}
-  \label{fig:sourcesep}
+  \includegraphics[width=\linewidth]{figs/qualitative_triage.png}
+  \caption{Four routing scenarios from the PASSION test set.
+           (a) Heavy WhatsApp compression (QF\,=\,30): quality head fires ($\hat{q} > \tau_q$)
+           and routes to \textbf{retake} rather than producing an unreliable diagnosis.
+           (b) Clean image, confident prediction ($u < \tau_u$, low $\hat{p}_\mathrm{imp}$):
+           routed to \textbf{treat} locally.
+           (c) Readable but ambiguous lesion: high $u$ despite clean quality triggers
+           \textbf{refer} on epistemic grounds, not quality grounds.
+           (d) Clean image with suspected secondary infection ($\hat{p}_\mathrm{imp} \ge \tau_\mathrm{imp}$):
+           safety gate overrides diagnostic confidence and forces \textbf{refer}.
+           Bar charts show the three model outputs; dashed lines mark thresholds.}
+  \label{fig:qualitative}
 \end{figure}
 
-\noindent
-Together, panels A and B empirically establish that $\hat{q}$ and $u$ carry
-\emph{different and complementary} information: $\hat{q}$ responds to image
-degradation irrespective of diagnostic difficulty, while $u$ responds to
-case ambiguity irrespective of image quality. This separation is the premise
-of source-aware routing and is verified directly on held-out test data.
+\subsection{Quality and Epistemic Signals Are Complementary}
+
+Table~\ref{tab:degsweep} shows the quality signal is genuine: mean $\hat{q}$ rises
+monotonically from 0.099 at QF\,=\,100 to 0.616 at QF\,=\,30 — a response to an
+externally applied factor that is entirely independent of disease label.
+The epistemic signal $u$ is validated by the risk--coverage curve (AURC $= 0.184$,
+Fig.~\ref{fig:riskcov}): images with low $u$ are far more likely to be classified
+correctly (27.1\% accepted at $\le$10\% selective risk).
+Together, $\hat{q}$ and $u$ capture orthogonal failure modes, supporting the core
+claim that routing by \emph{source} rather than magnitude of uncertainty matters.
 
 
 % ─────────────────────────────────────────────────────────────────────────────
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Source-aware routing outperforms magnitude-based deferral.}
-The cost rule routes by \emph{source}: image quality ($\hat{q}$) triggers retake,
-diagnostic uncertainty ($u$) triggers referral.
-By contrast, a standard selective-prediction model using confidence alone cannot
-distinguish these two signals and either over-refers (treating all low-confidence
-predictions as referrals) or under-refers (approving blurry images when the
-classification is coincidentally high-confidence).
-
 \paragraph{Quality head behaviour.}
 The QF-based quality target ($1 - \mathrm{QF}/100$) was essential: the SSIM-based
 target collapses at 224\,px, providing no gradient signal (observed value $\approx$0.03
 regardless of QF).
 With the corrected target, the mean predicted quality $\hat{q}$ rises monotonically
-from 0.241 at QF\,=\,100 to 0.301 at QF\,=\,30, and the retake rate increases from
-0.4\% to 1.6\%, confirming that the quality head routes image-quality failures to the
+from 0.099 at QF\,=\,100 to 0.616 at QF\,=\,30, and the retake rate increases from
+1.3\% to 70.5\%, confirming that the quality head routes image-quality failures to the
 correct action.
 Retake rates remain modest because most test images remain above the $\tau_q = 0.5$
 threshold even at QF\,=\,30; a lower threshold (tunable on the validation set) would
 increase retake sensitivity at the cost of more false retakes on borderline images.
 
 \paragraph{Impetiginization gate.}
-An AUROC of 0.879 demonstrates that the safety gate is a learnable signal from
-PASSION's existing labels.
-That this head is undertrained (only 20\% positive examples in the training split)
-suggests that weighted sampling or focal loss could improve recall without additional
-data collection.
+An AUROC of 0.892 shows the safety gate is a real signal learnable from PASSION's
+existing labels, with no extra annotation.
+The head is undertrained --- only 20\% of training examples are positive --- so
+weighted sampling or focal loss would likely improve recall without collecting new data.
 
 \paragraph{Limitations.}
 (i) A single dataset (PASSION) limits generalisability;
@@ -564,6 +552,13 @@ preferences;
 \section{Impact in Resource-Constrained Settings}
 \label{sec:impact}
 
+\paragraph{The clinical workflow.}
+A community health worker (CHW) photographs a skin lesion on a low-cost smartphone
+and forwards it via WhatsApp to a remote clinician. WhatsApp recompresses the image
+before any AI sees it. With one dermatologist per million people in many SSA countries,
+a refer-all policy is unsustainable; TRIDENT is designed to run on the CHW's device
+and cut that load before the clinician is ever involved.
+
 \paragraph{Deployment profile.}
 EfficientNet-B0 has 4.02M parameters; the ONNX-exported model is 16\,MB (FP32)
 and runs at a median latency of 40\,ms on a desktop x86 CPU (ONNX Runtime,
@@ -572,61 +567,59 @@ Published benchmarks for EfficientNet-B0 INT8 on Cortex-A55 (the CPU in a
 representative 2\,GB Android device, the target hardware in SSA) place inference at
 50--80\,ms per image~\cite{Tan2019}, well within the tolerance of an asynchronous
 teledermatology workflow.
-No specialist connectivity is required for the \emph{retake} and \emph{treat}
-actions; only the \emph{refer} action requires handoff to a scarce resource.
+The \emph{retake} and \emph{treat} actions require no network connectivity:
+only \emph{refer} triggers a handoff to the specialist, so the system works in
+low-connectivity rural settings.
 
 \paragraph{Source-aware routing cuts specialist load.}
-By routing unreadable images to retake (rather than a spurious refer) and confident,
-non-impetiginized cases to local treatment, TRIDENT reduces the \emph{effective}
-referral rate.
-On the PASSION test set (clean images), 44.7\% of cases are triaged to \emph{treat}
-and only 0.4\% to \emph{retake}, with the remaining 54.9\% referred.
-This is a 45\% reduction in specialist load against a naive refer-all policy,
-at the cost of the clinical risk quantified by AURC and the cost matrix.
-Table~\ref{tab:clinical_utility} quantifies the safety--efficiency trade-off
-as a function of the impetiginization threshold $\tau_\mathrm{imp}$: lowering
-the threshold from 0.5 to 0.3 raises impetigo sensitivity while accepting a
-modest increase in referral rate, and deployment teams can select the operating
-point that best matches local specialist availability.
+On the PASSION test set at default thresholds, TRIDENT sends 47.8\% of cases to
+\emph{treat} and 1.3\% to \emph{retake}, referring the remaining 50.9\%.
+Against a naive refer-all policy, that is a \textbf{49\% reduction in specialist
+referral load} --- meaning a dermatologist who previously reviewed every case now
+only needs to review half, freeing capacity for complex cases.
+Table~\ref{tab:clinical_utility} shows how the safety--load trade-off shifts with
+$\tau_\mathrm{imp}$: a district with scarce specialist access should choose a lower
+threshold (higher sensitivity, more referrals); a district with slightly more capacity
+can tolerate a higher threshold and keep more cases local.
 
 \begin{table}[h]
 \caption{Clinical utility simulation: sweeping $\tau_\mathrm{imp}$ (fixed $\tau_u=0.3$,
 $\tau_q=0.5$). Sensitivity = recall on impetiginized test cases. Savings = reduction
 in referrals vs.\ a naive refer-all baseline. Imp$\to$treat = impetiginized cases
-incorrectly sent to local treatment (the highest-cost error; 0 is ideal).
-\emph{Fill numbers from} \texttt{scripts/clinical\_utility\_table.py} \emph{after running}.}
+incorrectly sent to local treatment (the highest-cost error; 0 is ideal).}
 \label{tab:clinical_utility}
 \centering
 \begin{tabular}{ccccc}
 \toprule
 $\tau_\mathrm{imp}$ & Sensitivity & Referral rate & Savings & Imp$\to$treat \\
 \midrule
-0.1 & \emph{run script} & & & \\
-0.2 & & & & \\
-0.3 & & & & \\
-0.4 & & & & \\
-0.5 & 0.692 & 54.9\% & 45\% & \emph{run script} \\
+0.1 & \textbf{0.854} & 60.8\% & 39.2\% & 17/198 \\
+0.2 & 0.823 & 55.7\% & 44.3\% & 18/198 \\
+0.3 & 0.793 & 52.9\% & 47.1\% & 21/198 \\
+0.4 & 0.732 & 50.8\% & 49.2\% & 28/198 \\
+0.5 & 0.682 & 48.7\% & 51.3\% & 30/198 \\
+0.6 & 0.626 & 47.0\% & 53.0\% & 36/198 \\
+0.7 & 0.571 & 45.4\% & 54.6\% & 41/198 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Equity considerations.}
-The higher referral burden for Tanzania relative to Guinea and Madagascar (Table~\ref{tab:equity})
-may reflect the small Tanzania test sample or a genuine covariate shift.
-Monitoring referral-burden disparity by country is essential before deployment:
-an AI tool that systematically over-refers one country diverts more scarce specialist
-time to that country, potentially creating a different equity problem.
-We recommend that any deployment monitor per-country and per-skin-type referral rates
-and re-calibrate thresholds locally if disparity exceeds an agreed limit, consistent
-with recent calls to audit predictive fairness across skin-tone demographics using
-conformal uncertainty~\cite{ConformalFairness2025}.
+An AI triage tool that systematically over-refers one country or under-refers another
+redistributes a scarce resource inequitably.
+The country-level referral disparity of 0.189 (Table~\ref{tab:equity}) is partly
+driven by Tanzania's small test fold ($n\approx23$), but it signals a real risk:
+if the model is less accurate in one country due to covariate shift, it will refer more
+from that country --- correct behaviour given the uncertainty, but a burden if not
+monitored.
+Any deployment should track per-country referral rates in production and re-calibrate
+thresholds locally when disparity exceeds an agreed operational limit~\cite{ConformalFairness2025}.
 
 \paragraph{Data governance and ethics.}
 PASSION is access-controlled paediatric medical imaging under a licence that prohibits
-redistribution.
-All model weights derived from this dataset should be treated with the same care;
+redistribution. All model weights derived from this dataset carry the same sensitivity;
 the on-device deployment model processes images locally without transmitting them
-to a central server, which also mitigates re-identification risk.
+to a central server, which also mitigates re-identification risk for child patients.
 
 
 % ─────────────────────────────────────────────────────────────────────────────

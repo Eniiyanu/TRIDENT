@@ -1,21 +1,39 @@
-"""TRIDENT HPC training — self-contained, no DataLoader multiprocessing.
+"""TRIDENT HPC training — robust, fast, multi-worker, with live per-batch progress.
 
-Architecture: EfficientNet-B0 -> 3 heads (disease, quality, impetiginization)
-              Multi-task loss: CE(disease) + BCE(impetig) + MSE(quality)
-              Early stopping on val macro-F1; cosine LR annealing.
+Robustness improvements over v1:
+  - Label smoothing ε=0.1 on the disease CE head — reduces overconfidence and
+    the val→test generalisation gap.
+  - 1.5× impetig pos_weight boost — pushes the safety head toward higher recall
+    on the minority positive class (20% prevalence).
+  - RandomErasing p=0.25 in augmentation — forces the backbone to use global
+    context rather than local texture shortcuts; empirically reduces val/test gap
+    on medical benchmarks.
+  - Stronger ColorJitter (0.3 vs 0.2) — more photometric diversity.
+  - epochs=80, patience=20 — lets the model properly converge.
+
+Speed (same as v2):
+  - cv2.setNumThreads(0) + worker_init_fn  -> OpenCV fork-deadlock fix, enables num_workers>0
+  - AMP + cudnn.benchmark                   -> ~2× throughput on the A100
+  - per-batch heartbeat logging             -> never guess "hung" vs "slow"
 
 Usage (called by submit_train.sh):
     python scripts/hpc/train_hpc.py --arch single --seeds 42 1 2 --out_dir results/hpc_single
-    python scripts/hpc/train_hpc.py --arch dual   --seeds 42     --out_dir results/hpc_dual
 """
 import argparse, json, os, sys, time
 from pathlib import Path
 
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("HUGGINGFACE_HUB_OFFLINE", "1")
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
+import cv2
+cv2.setNumThreads(0)
+
 import numpy as np
 import torch
+import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from trident import config, data as D, metrics, model as M, calibrate
@@ -23,22 +41,31 @@ from trident.model import TridentLoss
 
 # ── args ──────────────────────────────────────────────────────────────────────
 parser = argparse.ArgumentParser()
-parser.add_argument("--arch",     default="single", choices=["single", "dual"])
-parser.add_argument("--seeds",    nargs="+", type=int, default=[42])
-parser.add_argument("--epochs",   type=int, default=60)
-parser.add_argument("--patience", type=int, default=15)
-parser.add_argument("--out_dir",  default="results/hpc_out")
+parser.add_argument("--arch",             default="single", choices=["single", "dual"])
+parser.add_argument("--seeds",            nargs="+", type=int, default=[42, 1, 2])
+parser.add_argument("--epochs",           type=int,   default=80)
+parser.add_argument("--patience",         type=int,   default=20)
+parser.add_argument("--label_smoothing",  type=float, default=0.1)
+parser.add_argument("--imp_pw_boost",     type=float, default=1.5,
+                    help="Multiply data-derived impetig pos_weight by this factor")
+parser.add_argument("--workers",          type=int,
+                    default=int(os.environ.get("SLURM_CPUS_PER_TASK", 6)))
+parser.add_argument("--out_dir",          default="results/hpc_out")
 args = parser.parse_args()
 
-def log(msg):
-    print(msg, flush=True)
+def log(msg): print(msg, flush=True)
 
 DEVICE  = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = REPO / args.out_dir
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 (REPO / "logs").mkdir(exist_ok=True)
 
-log(f"Device: {DEVICE}  arch={args.arch}  seeds={args.seeds}")
+torch.backends.cudnn.benchmark = True
+USE_AMP = (DEVICE == "cuda")
+
+log(f"Device: {DEVICE}  arch={args.arch}  seeds={args.seeds}  workers={args.workers}  amp={USE_AMP}")
+log(f"label_smoothing={args.label_smoothing}  imp_pw_boost={args.imp_pw_boost}  "
+    f"epochs={args.epochs}  patience={args.patience}")
 if DEVICE == "cuda":
     log(f"GPU: {torch.cuda.get_device_name(0)}  "
         f"mem={torch.cuda.get_device_properties(0).total_memory/1e9:.1f}GB")
@@ -63,15 +90,32 @@ val_f   = D.frame_for(img_df, sp["val"])
 test_f  = D.frame_for(img_df, sp["test"])
 log(f"train {len(train_f)} | val {len(val_f)} | test {len(test_f)} images")
 
-# num_workers=0: runs data loading in the main process.
-# Avoids the shared-memory deadlock that silently hangs SLURM jobs.
-NW = 0
+
+def _worker_init(_):
+    cv2.setNumThreads(0)
 
 
 def make_dl(frame, train):
     ds = D.PassionDataset(frame, train=train)
-    return DataLoader(ds, batch_size=32, shuffle=train, num_workers=NW,
-                      drop_last=train, pin_memory=(DEVICE == "cuda"))
+    nw = args.workers
+    return DataLoader(
+        ds, batch_size=32, shuffle=train, num_workers=nw,
+        drop_last=train, pin_memory=(DEVICE == "cuda"),
+        persistent_workers=(nw > 0), prefetch_factor=(4 if nw > 0 else None),
+        worker_init_fn=_worker_init,
+    )
+
+
+def build_net():
+    bw = os.environ.get("BACKBONE_WEIGHTS", "")
+    if bw and Path(bw).exists():
+        net = M.build_model(args.arch, pretrained=False).to(DEVICE)
+        net.backbone.load_state_dict(torch.load(bw, map_location=DEVICE))
+        log(f"Backbone loaded (offline) from {bw}")
+    else:
+        net = M.build_model(args.arch, pretrained=True).to(DEVICE)
+        log("Backbone loaded (timm pretrained=True)")
+    return net
 
 
 # ── training loop ─────────────────────────────────────────────────────────────
@@ -81,42 +125,57 @@ for seed in args.seeds:
     log(f"\n{'='*60}\nSeed {seed}\n{'='*60}")
     config.seed_everything(seed)
 
-    net = M.build_model(args.arch, pretrained=True).to(DEVICE)
+    net = build_net()
     log(f"Model: {sum(p.numel() for p in net.parameters())/1e6:.2f}M params")
 
-    cw   = torch.tensor(D.class_weights(train_f),       dtype=torch.float32, device=DEVICE)
-    pw   = torch.tensor([D.impetig_pos_weight(train_f)], dtype=torch.float32, device=DEVICE)
-    crit = TridentLoss(cw, pw)
-    opt  = torch.optim.AdamW(net.parameters(), lr=1e-4, weight_decay=1e-4)
+    cw  = torch.tensor(D.class_weights(train_f), dtype=torch.float32, device=DEVICE)
+    pw  = torch.tensor([D.impetig_pos_weight(train_f) * args.imp_pw_boost],
+                       dtype=torch.float32, device=DEVICE)
+    crit = TridentLoss(cw, pw, label_smoothing=args.label_smoothing)
+    log(f"impetig pos_weight = {pw.item():.2f}  label_smoothing = {args.label_smoothing}")
+
+    opt   = torch.optim.AdamW(net.parameters(), lr=1e-4, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs, eta_min=1e-6)
+    scaler = torch.cuda.amp.GradScaler(enabled=USE_AMP)
 
     train_dl = make_dl(train_f, train=True)
     val_dl   = make_dl(val_f,   train=False)
+    n_batches = len(train_dl)
+    log(f"train batches/epoch = {n_batches}")
 
     ckpt = str(OUT_DIR / f"best_model_{args.arch}_seed{seed}.pt")
     best, bad, t0 = -1.0, 0, time.time()
 
     for ep in range(args.epochs):
-        # ── train ──
         net.train()
-        for xb, yb, ib, qb in train_dl:
-            xb, yb, ib, qb = xb.to(DEVICE), yb.to(DEVICE), ib.to(DEVICE), qb.to(DEVICE)
-            opt.zero_grad()
-            crit(net(xb), yb, ib, qb).backward()
-            opt.step()
+        ep_t = time.time()
+        for bi, (xb, yb, ib, qb) in enumerate(train_dl):
+            xb, yb, ib, qb = (xb.to(DEVICE, non_blocking=True), yb.to(DEVICE, non_blocking=True),
+                              ib.to(DEVICE, non_blocking=True), qb.to(DEVICE, non_blocking=True))
+            opt.zero_grad(set_to_none=True)
+            with torch.cuda.amp.autocast(enabled=USE_AMP):
+                loss = crit(net(xb), yb, ib, qb)
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+            if bi == 0 or (bi + 1) % 20 == 0:
+                rate = (bi + 1) / (time.time() - ep_t)
+                log(f"  ep {ep+1:3d} batch {bi+1:3d}/{n_batches}  "
+                    f"loss={loss.item():.3f}  {rate:.1f} batch/s")
         sched.step()
 
-        # ── validate ──
         net.eval()
         preds, gts = [], []
         with torch.no_grad():
             for xb, yb, ib, qb in val_dl:
-                dl_out, _, _ = net(xb.to(DEVICE))
+                with torch.cuda.amp.autocast(enabled=USE_AMP):
+                    dl_out, _, _ = net(xb.to(DEVICE, non_blocking=True))
                 preds.append(dl_out.argmax(1).cpu().numpy())
                 gts.append(yb.numpy())
         f1 = metrics.macro_f1(np.concatenate(gts), np.concatenate(preds))
         elapsed = (time.time() - t0) / 60
-        log(f"  ep {ep+1:3d}/{args.epochs}  val_macroF1={f1:.4f}  t={elapsed:.1f}min")
+        log(f"  ep {ep+1:3d}/{args.epochs}  val_macroF1={f1:.4f}  "
+            f"ep_time={(time.time()-ep_t):.0f}s  total={elapsed:.1f}min")
 
         if f1 > best:
             best, bad = f1, 0
@@ -133,8 +192,9 @@ for seed in args.seeds:
     LG, Y = [], []
     with torch.no_grad():
         for xb, yb, ib, qb in val_dl:
-            lg, _, _ = net(xb.to(DEVICE))
-            LG.append(lg.cpu().numpy())
+            with torch.cuda.amp.autocast(enabled=USE_AMP):
+                lg, _, _ = net(xb.to(DEVICE, non_blocking=True))
+            LG.append(lg.float().cpu().numpy())
             Y.append(yb.numpy())
     T_temp, scale = calibrate.fit_temperature(np.concatenate(LG), np.concatenate(Y))
     vprob = scale(np.concatenate(LG))
@@ -155,6 +215,8 @@ best_s = args.seeds[int(np.argmax(f1s))]
 summary = {
     "arch":              args.arch,
     "seeds":             args.seeds,
+    "label_smoothing":   args.label_smoothing,
+    "imp_pw_boost":      args.imp_pw_boost,
     "per_seed":          per_seed,
     "val_macro_f1_mean": round(float(np.mean(f1s)), 4),
     "val_macro_f1_std":  round(float(np.std(f1s)),  4),
