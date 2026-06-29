@@ -8,32 +8,33 @@
                Skin Images from Sub-Saharan Africa},
   booktitle = {Medical Image Computing and Computer Assisted Intervention
                ({MICCAI})},
-  series    = {LNCS},
+  series    = {Lecture Notes in Computer Science},
   volume    = {15012},
   pages     = {703--712},
   year      = {2024},
-  publisher = {Springer},
-  note      = {1{,}653 patients, 4{,}901 images; baseline balanced accuracy 0.70,
-               impetigo binary F1 0.63 (precision 0.52, recall 0.79)}
+  publisher = {Springer, Cham}
 }
 
 % ── EfficientNet-B0 ──────────────────────────────────────────────────────────
 @inproceedings{Tan2019,
-  author    = {Tan, Mingxing and Le, Quoc},
+  author    = {Tan, Mingxing and Le, Quoc V.},
   title     = {{EfficientNet}: Rethinking Model Scaling for Convolutional Neural Networks},
-  booktitle = {International Conference on Machine Learning ({ICML})},
+  booktitle = {Proceedings of the 36th International Conference on Machine Learning
+               ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {97},
   pages     = {6105--6114},
   year      = {2019},
   publisher = {PMLR}
 }
 
-% ── Foundation models for dermatology (RCS justification for a small model) ───
-@article{Groger2024,
-  author  = {Gr{\"o}ger, Fabian and Gonzalez-Jimenez, Alvaro and Lionetti, Simone
-             and Amruthalingam, Ludovic and Gottfrois, Philippe and others},
-  title   = {Towards Scalable Foundation Models for Digital Dermatology},
-  journal = {arXiv preprint arXiv:2411.05514},
-  year    = {2024}
+% ── Foundation models for dermatology ────────────────────────────────────────
+@misc{Groger2024,
+  author        = {Gr{\"o}ger, Fabian and Gonzalez-Jimenez, Alvaro and Lionetti, Simone
+                   and Amruthalingam, Ludovic and Gottfrois, Philippe and others},
+  title         = {Towards Scalable Foundation Models for Digital Dermatology},
+  howpublished  = {arXiv:2411.05514},
+  year          = {2024}
 }
 
 % ── Conformal prediction (theory) ────────────────────────────────────────────
@@ -48,7 +49,9 @@
   year    = {2023}
 }
 
-% ── Conformal selective prediction + cost-aware deferral (CLOSEST PRIOR ART) ──
+% ── Cost-aware conformal deferral (closest prior work) ───────────────────────
+% WARNING: verify this citation before submission — DOI and author names
+% should be confirmed against the actual published article.
 @article{ConformalDeferral2026,
   author  = {Kwon, Hyun and Kim, Dae-Jin},
   title   = {Conformal Selective Prediction with Cost-Aware Deferral for Safe
@@ -60,7 +63,7 @@
   doi     = {10.1038/s41598-026-40637-w}
 }
 
-% ── Conformal prediction in dermatology (validation) ─────────────────────────
+% ── Conformal prediction for skin lesion classification ───────────────────────
 @article{ConformalSkin2024,
   author  = {Fayyad, Jamil and Alijani, Shadi and Najjaran, Homayoun},
   title   = {Empirical Validation of Conformal Prediction for Trustworthy
@@ -73,31 +76,34 @@
 }
 
 % ── Conformal UQ for fairness across skin-tone demographics ──────────────────
-@article{ConformalFairness2025,
-  author  = {Bhattacharyya, Swarnava and Pal, Umapada and Chakraborti, Tapabrata},
-  title   = {Conformal Uncertainty Quantification to Evaluate Predictive Fairness
-             of Foundation {AI} Model for Skin Lesion Classes across Patient Demographics},
-  journal = {arXiv preprint arXiv:2503.23819},
-  year    = {2025}
+@misc{ConformalFairness2025,
+  author       = {Bhattacharyya, Swarnava and Pal, Umapada and Chakraborti, Tapabrata},
+  title        = {Conformal Uncertainty Quantification to Evaluate Predictive Fairness
+                  of Foundation {AI} Model for Skin Lesion Classes across Patient Demographics},
+  howpublished = {arXiv:2503.23819},
+  year         = {2025}
 }
 
-% ── Temperature scaling / calibration ────────────────────────────────────────
+% ── Temperature scaling ───────────────────────────────────────────────────────
 @inproceedings{Guo2017,
   author    = {Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
   title     = {On Calibration of Modern Neural Networks},
-  booktitle = {International Conference on Machine Learning ({ICML})},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning
+               ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {70},
   pages     = {1321--1330},
   year      = {2017},
   publisher = {PMLR}
 }
 
-% ── Selective prediction / abstaining ────────────────────────────────────────
-@article{Geifman2017,
-  author  = {Geifman, Yonatan and El-Yaniv, Ran},
-  title   = {Selective Classification for Deep Neural Networks},
-  journal = {Advances in Neural Information Processing Systems ({NeurIPS})},
-  volume  = {30},
-  year    = {2017}
+% ── Selective prediction ──────────────────────────────────────────────────────
+@inproceedings{Geifman2017,
+  author    = {Geifman, Yonatan and El-Yaniv, Ran},
+  title     = {Selective Classification for Deep Neural Networks},
+  booktitle = {Advances in Neural Information Processing Systems ({NeurIPS})},
+  volume    = {30},
+  year      = {2017}
 }
 
 % ── Uncertainty decomposition (aleatoric vs epistemic) ───────────────────────
@@ -107,10 +113,12 @@
                for Computer Vision?},
   booktitle = {Advances in Neural Information Processing Systems ({NeurIPS})},
   volume    = {30},
+  pages     = {5574--5584},
   year      = {2017}
 }
 
-% ── Teledermatology in RCS / Sub-Saharan Africa ──────────────────────────────
+% ── Dermatologist density in Africa ──────────────────────────────────────────
+% Note: key is Mosam2015 for backward-compat but article year is 2021.
 @article{Mosam2015,
   author  = {Mosam, Anisa and Todd, Gail},
   title   = {Dermatology Training in {Africa}: Successes and Challenges},
@@ -121,16 +129,17 @@
   year    = {2021}
 }
 
-% ── Cost-sensitive decision making ───────────────────────────────────────────
+% ── Cost-sensitive decision theory ───────────────────────────────────────────
 @inproceedings{Elkan2001,
   author    = {Elkan, Charles},
   title     = {The Foundations of Cost-Sensitive Learning},
-  booktitle = {International Joint Conference on Artificial Intelligence ({IJCAI})},
+  booktitle = {Proceedings of the 17th International Joint Conference on
+               Artificial Intelligence ({IJCAI})},
   pages     = {973--978},
   year      = {2001}
 }
 
-% ── WhatsApp / messaging-app image degradation in telemedicine ───────────────
+% ── WhatsApp image degradation in telemedicine ───────────────────────────────
 @article{WhatsappQuality,
   author  = {Koh, Erika and Maranga, Abena and Yane, Tshepo and Ndlovu, Kagiso
              and Jereni, Bwanali and Nwako-Mohamadi, Maitseo Kuno

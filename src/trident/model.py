@@ -102,18 +102,40 @@ def build_model(arch="single", **kw):
     return {"single": TridentNet, "dual": TridentNetDual}[arch](**kw)
 
 
+def _binary_focal_loss(logit, target, gamma=2.0, alpha=0.75):
+    """Binary focal loss with logits. alpha = weight for positive class."""
+    import torch.nn.functional as F
+    p = torch.sigmoid(logit)
+    ce = F.binary_cross_entropy_with_logits(logit, target, reduction="none")
+    p_t = p * target + (1 - p) * (1 - target)          # prob of the true class
+    alpha_t = alpha * target + (1 - alpha) * (1 - target)
+    return (alpha_t * (1 - p_t) ** gamma * ce).mean()
+
+
 class TridentLoss(nn.Module):
-    """L = class-weighted CE(disease) + w_imp * BCE(impetig, up-weighted) + w_q * MSE(quality)."""
-    def __init__(self, class_weights=None, pos_weight=None, w_imp=1.0, w_q=1.0, label_smoothing=0.0):
+    """L = class-weighted CE(disease) + w_imp * loss_imp(impetig) + w_q * MSE(quality).
+
+    focal_gamma > 0  ->  binary focal loss for the impetiginization head (recommended).
+    focal_gamma = 0  ->  standard BCE with pos_weight (legacy behaviour).
+    """
+    def __init__(self, class_weights=None, pos_weight=None, w_imp=1.0, w_q=1.0,
+                 label_smoothing=0.0, focal_gamma=0.0, focal_alpha=0.75):
         super().__init__()
         self.ce = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=label_smoothing)
         self.bce = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
         self.mse = nn.MSELoss()
         self.w_imp = w_imp
         self.w_q = w_q
+        self.focal_gamma = focal_gamma
+        self.focal_alpha = focal_alpha
 
     def forward(self, out, dis_y, imp_y, q_y):
         dl, qp, il = out
+        if self.focal_gamma > 0:
+            imp_loss = _binary_focal_loss(il, imp_y.float(),
+                                          gamma=self.focal_gamma, alpha=self.focal_alpha)
+        else:
+            imp_loss = self.bce(il, imp_y.float())
         return (self.ce(dl, dis_y)
-                + self.w_imp * self.bce(il, imp_y.float())
+                + self.w_imp * imp_loss
                 + self.w_q * self.mse(torch.sigmoid(qp), q_y))

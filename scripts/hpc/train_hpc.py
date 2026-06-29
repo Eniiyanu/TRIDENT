@@ -48,6 +48,10 @@ parser.add_argument("--patience",         type=int,   default=20)
 parser.add_argument("--label_smoothing",  type=float, default=0.1)
 parser.add_argument("--imp_pw_boost",     type=float, default=1.5,
                     help="Multiply data-derived impetig pos_weight by this factor")
+parser.add_argument("--focal_gamma",      type=float, default=0.0,
+                    help=">0 uses binary focal loss for the impetig head (e.g. 2.0)")
+parser.add_argument("--focal_alpha",      type=float, default=0.75,
+                    help="Focal loss alpha (positive-class weight, default 0.75)")
 parser.add_argument("--workers",          type=int,
                     default=int(os.environ.get("SLURM_CPUS_PER_TASK", 6)))
 parser.add_argument("--out_dir",          default="results/hpc_out")
@@ -65,6 +69,7 @@ USE_AMP = (DEVICE == "cuda")
 
 log(f"Device: {DEVICE}  arch={args.arch}  seeds={args.seeds}  workers={args.workers}  amp={USE_AMP}")
 log(f"label_smoothing={args.label_smoothing}  imp_pw_boost={args.imp_pw_boost}  "
+    f"focal_gamma={args.focal_gamma}  focal_alpha={args.focal_alpha}  "
     f"epochs={args.epochs}  patience={args.patience}")
 if DEVICE == "cuda":
     log(f"GPU: {torch.cuda.get_device_name(0)}  "
@@ -131,8 +136,10 @@ for seed in args.seeds:
     cw  = torch.tensor(D.class_weights(train_f), dtype=torch.float32, device=DEVICE)
     pw  = torch.tensor([D.impetig_pos_weight(train_f) * args.imp_pw_boost],
                        dtype=torch.float32, device=DEVICE)
-    crit = TridentLoss(cw, pw, label_smoothing=args.label_smoothing)
-    log(f"impetig pos_weight = {pw.item():.2f}  label_smoothing = {args.label_smoothing}")
+    crit = TridentLoss(cw, pw, label_smoothing=args.label_smoothing,
+                       focal_gamma=args.focal_gamma, focal_alpha=args.focal_alpha)
+    log(f"impetig pos_weight = {pw.item():.2f}  label_smoothing = {args.label_smoothing}  "
+        f"focal_gamma = {args.focal_gamma}")
 
     opt   = torch.optim.AdamW(net.parameters(), lr=1e-4, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs, eta_min=1e-6)
@@ -217,6 +224,8 @@ summary = {
     "seeds":             args.seeds,
     "label_smoothing":   args.label_smoothing,
     "imp_pw_boost":      args.imp_pw_boost,
+    "focal_gamma":       args.focal_gamma,
+    "focal_alpha":       args.focal_alpha,
     "per_seed":          per_seed,
     "val_macro_f1_mean": round(float(np.mean(f1s)), 4),
     "val_macro_f1_std":  round(float(np.std(f1s)),  4),

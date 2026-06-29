@@ -226,7 +226,7 @@ for k, v in chosen.items():
 
 
 # ── image loader ──────────────────────────────────────────────────────────────
-def load_img(idx, qf=100, size=280):
+def load_img(idx, qf=100, size=220):
     row = test_f.iloc[idx]
     bgr = cv2.imread(row["path"])
     if bgr is None:
@@ -248,22 +248,22 @@ def load_img(idx, qf=100, size=280):
 # ── figure ────────────────────────────────────────────────────────────────────
 ACTION_COLOR = {"retake": "#E07B00", "treat": "#2A8A2A", "refer": "#CC2222"}
 ROW_META = [
-    ("retake",   "(a)", "retake",  "Quality failure — ask for retake"),
-    ("treat",    "(b)", "treat",   "Confident & safe — treat locally"),
-    ("refer_ep", "(c)", "refer",   "Epistemic uncertainty — refer"),
-    ("refer_sg", "(d)", "refer",   "Safety gate fires — refer"),
+    ("retake",   "(a)", "retake",  "Quality failure\n→ retake"),
+    ("treat",    "(b)", "treat",   "Confident & safe\n→ treat"),
+    ("refer_ep", "(c)", "refer",   "Epistemic doubt\n→ refer"),
+    ("refer_sg", "(d)", "refer",   "Safety gate fires\n→ refer"),
 ]
 
-fig = plt.figure(figsize=(11, 14), facecolor="white")
+fig = plt.figure(figsize=(11, 9.5), facecolor="white")
 # 4 rows × 3 cols: image | score bars | decision badge
 gs = fig.add_gridspec(4, 3, width_ratios=[1.6, 2.2, 1.2],
-                      hspace=0.45, wspace=0.25,
-                      left=0.08, right=0.97, top=0.95, bottom=0.03)
+                      hspace=0.28, wspace=0.20,
+                      left=0.08, right=0.97, top=0.96, bottom=0.03)
 
 col_titles = ["Input image", "Model outputs", "Triage decision"]
 for ci, title in enumerate(col_titles):
     ax = fig.add_subplot(gs[0, ci])
-    ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
+    ax.set_title(title, fontsize=10, fontweight="bold", pad=8)
 
 for ri, (key, row_lbl, action, subtitle) in enumerate(ROW_META):
     idx, probs, q_hat, p_imp, u, qf = chosen[key]
@@ -277,7 +277,7 @@ for ri, (key, row_lbl, action, subtitle) in enumerate(ROW_META):
     qf_str = f"QF = {qf}" if qf < 100 else "Clean"
     ax_img.set_xlabel(qf_str, fontsize=9.5, labelpad=2)
     ax_img.text(-0.18, 0.5, row_lbl, transform=ax_img.transAxes,
-                fontsize=13, fontweight="bold", va="center", ha="center")
+                fontsize=12, fontweight="bold", va="center", ha="center")
     for sp_name in ax_img.spines.values():
         sp_name.set_edgecolor(color)
         sp_name.set_linewidth(3)
@@ -296,9 +296,9 @@ for ri, (key, row_lbl, action, subtitle) in enumerate(ROW_META):
     ax_bar.barh(y_pos, bar_vals, color=bar_colors,
                 edgecolor="black", linewidth=0.7, height=0.5)
     ax_bar.set_yticks(y_pos)
-    ax_bar.set_yticklabels(bar_labels, fontsize=9.5)
+    ax_bar.set_yticklabels(bar_labels, fontsize=8.5)
     ax_bar.set_xlim(0, 1)
-    ax_bar.set_xlabel("Score (0–1)", fontsize=9)
+    ax_bar.set_xlabel("Score (0–1)", fontsize=8.5)
     ax_bar.tick_params(axis="x", labelsize=8)
     ax_bar.spines["top"].set_visible(False)
     ax_bar.spines["right"].set_visible(False)
@@ -322,7 +322,7 @@ for ri, (key, row_lbl, action, subtitle) in enumerate(ROW_META):
     correct  = "✓" if pred_cls == gt_cls else "✗"
     ax_bar.set_title(
         f"Disease: {CLASS_NAMES[pred_cls]} ({conf:.0%}) {correct}",
-        fontsize=9.5, pad=5,
+        fontsize=9, pad=4,
         color="#2A8A2A" if pred_cls == gt_cls else "#CC2222"
     )
 
@@ -341,13 +341,13 @@ for ri, (key, row_lbl, action, subtitle) in enumerate(ROW_META):
         facecolor=color + "25"
     )
     ax_dec.add_patch(rect)
-    ax_dec.text(0.5, 0.50, action.upper(),
+    ax_dec.text(0.5, 0.52, action.upper(),
                 ha="center", va="center",
-                fontsize=15, fontweight="bold", color=color)
-    ax_dec.text(0.5, 0.20, subtitle,
+                fontsize=14, fontweight="bold", color=color)
+    ax_dec.text(0.5, 0.18, subtitle,
                 ha="center", va="center",
-                fontsize=7.5, color="#444444",
-                linespacing=1.5, wrap=True)
+                fontsize=8, color="#444444",
+                linespacing=1.3)
 
 out_path = REPO / args.out
 out_path.parent.mkdir(parents=True, exist_ok=True)
