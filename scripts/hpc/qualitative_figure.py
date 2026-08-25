@@ -245,109 +245,87 @@ def load_img(idx, qf=100, size=220):
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
-# ── figure ────────────────────────────────────────────────────────────────────
-ACTION_COLOR = {"retake": "#E07B00", "treat": "#2A8A2A", "refer": "#CC2222"}
-ROW_META = [
-    ("retake",   "(a)", "retake",  "Quality failure\n→ retake"),
-    ("treat",    "(b)", "treat",   "Confident & safe\n→ treat"),
-    ("refer_ep", "(c)", "refer",   "Epistemic doubt\n→ refer"),
-    ("refer_sg", "(d)", "refer",   "Safety gate fires\n→ refer"),
+# ── figure (4-column horizontal: image + metrics card) ───────────────────────
+ACTION_COLOR = {"retake": "#D4740A", "treat": "#1A7A1A", "refer": "#C01515"}
+SCENARIOS = [
+    ("retake",   "(a)", "retake",  "Quality failure"),
+    ("treat",    "(b)", "treat",   "Confident & safe"),
+    ("refer_ep", "(c)", "refer",   "Epistemic doubt"),
+    ("refer_sg", "(d)", "refer",   "Safety gate"),
 ]
+# Which metric determines each routing outcome
+DECISIVE = {"retake": "q", "treat": "u", "refer_ep": "u", "refer_sg": "p"}
 
-fig = plt.figure(figsize=(11, 9.5), facecolor="white")
-# 4 rows × 3 cols: image | score bars | decision badge
-gs = fig.add_gridspec(4, 3, width_ratios=[1.6, 2.2, 1.2],
-                      hspace=0.28, wspace=0.20,
-                      left=0.08, right=0.97, top=0.96, bottom=0.03)
+fig = plt.figure(figsize=(10, 5.5), facecolor="white")
+gs = fig.add_gridspec(2, 4,
+                      height_ratios=[1.0, 0.52],
+                      hspace=0.07, wspace=0.09,
+                      left=0.01, right=0.99, top=0.97, bottom=0.02)
 
-col_titles = ["Input image", "Model outputs", "Triage decision"]
-for ci, title in enumerate(col_titles):
-    ax = fig.add_subplot(gs[0, ci])
-    ax.set_title(title, fontsize=10, fontweight="bold", pad=8)
-
-for ri, (key, row_lbl, action, subtitle) in enumerate(ROW_META):
+for ci, (key, lbl, action, reason) in enumerate(SCENARIOS):
     idx, probs, q_hat, p_imp, u, qf = chosen[key]
     color = ACTION_COLOR[action]
+    pred_cls = int(probs.argmax())
+    conf = float(probs.max())
+    gt_cls = int(Y_test[idx])
+    correct = "✓" if pred_cls == gt_cls else "✗"
+    dcol = "#1A7A1A" if pred_cls == gt_cls else "#C01515"
+    decisive = DECISIVE[key]
 
-    # ── image panel ───────────────────────────────────────────────────────────
-    ax_img = fig.add_subplot(gs[ri, 0])
-    img = load_img(idx, qf=qf)
+    # ── row 0: image with colored border ────────────────────────────────────
+    ax_img = fig.add_subplot(gs[0, ci])
+    img = load_img(idx, qf=qf, size=260)
     ax_img.imshow(img)
     ax_img.set_xticks([]); ax_img.set_yticks([])
-    qf_str = f"QF = {qf}" if qf < 100 else "Clean"
-    ax_img.set_xlabel(qf_str, fontsize=9.5, labelpad=2)
-    ax_img.text(-0.18, 0.5, row_lbl, transform=ax_img.transAxes,
-                fontsize=12, fontweight="bold", va="center", ha="center")
-    for sp_name in ax_img.spines.values():
-        sp_name.set_edgecolor(color)
-        sp_name.set_linewidth(3)
+    ax_img.text(0.04, 0.96, lbl, transform=ax_img.transAxes,
+                fontsize=12, fontweight="bold", va="top", ha="left", color="white",
+                bbox=dict(facecolor=color, edgecolor="none", pad=2,
+                          boxstyle="round,pad=0.25"))
+    qf_str = f"QF={qf}" if qf < 100 else "clean"
+    ax_img.text(0.97, 0.03, qf_str, transform=ax_img.transAxes,
+                fontsize=8, va="bottom", ha="right", color="white",
+                bbox=dict(facecolor="#000000", alpha=0.55, edgecolor="none", pad=1,
+                          boxstyle="round,pad=0.2"))
+    for sp in ax_img.spines.values():
+        sp.set_edgecolor(color); sp.set_linewidth(3.5)
 
-    # ── score bars ────────────────────────────────────────────────────────────
-    ax_bar = fig.add_subplot(gs[ri, 1])
-    bar_vals    = [u,     q_hat,  p_imp]
-    bar_taus    = [TAU_U, TAU_Q,  TAU_IMP]
-    bar_labels  = [f"Uncertainty $u$",
-                   f"Quality $\\hat{{q}}$",
-                   f"Impetig $\\hat{{p}}_{{\\mathrm{{imp}}}}$"]
-    bar_colors  = [ACTION_COLOR["refer"] if v >= t else "#5B8DB8"
-                   for v, t in zip(bar_vals, bar_taus)]
+    # ── row 1: metrics card ──────────────────────────────────────────────────
+    ax = fig.add_subplot(gs[1, ci])
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_facecolor("#F6F6F6")
+    for sp in ax.spines.values():
+        sp.set_edgecolor(color); sp.set_linewidth(2)
+    ax.add_patch(mpatches.Rectangle((0, 0), 0.04, 1.0,
+                                    facecolor=color, edgecolor="none"))
 
-    y_pos = [2, 1, 0]
-    ax_bar.barh(y_pos, bar_vals, color=bar_colors,
-                edgecolor="black", linewidth=0.7, height=0.5)
-    ax_bar.set_yticks(y_pos)
-    ax_bar.set_yticklabels(bar_labels, fontsize=8.5)
-    ax_bar.set_xlim(0, 1)
-    ax_bar.set_xlabel("Score (0–1)", fontsize=8.5)
-    ax_bar.tick_params(axis="x", labelsize=8)
-    ax_bar.spines["top"].set_visible(False)
-    ax_bar.spines["right"].set_visible(False)
+    # Action header
+    ax.text(0.09, 0.85, action.upper(), ha="left", va="center",
+            fontsize=12, fontweight="bold", color=color)
+    ax.text(0.09, 0.69, reason, ha="left", va="center",
+            fontsize=7.5, color="#666666")
+    ax.plot([0.07, 1.0], [0.59, 0.59], color="#CCCCCC", lw=0.8)
 
-    # Threshold dashed lines
-    for yp, tau in zip(y_pos, bar_taus):
-        ax_bar.plot([tau, tau], [yp - 0.3, yp + 0.3],
-                    color="black", ls="--", lw=1.2, alpha=0.6)
-        ax_bar.text(tau + 0.01, yp + 0.32, f"τ={tau}",
-                    fontsize=7, color="gray", va="bottom")
+    # Three metrics — decisive one highlighted in action color
+    for (mkey, mname, mval, mtau), y in zip(
+        [("u", r"$u$",                    u,     TAU_U),
+         ("q", r"$\hat{q}$",              q_hat, TAU_Q),
+         ("p", r"$\hat{p}_\mathrm{imp}$", p_imp, TAU_IMP)],
+        [0.46, 0.31, 0.16]
+    ):
+        is_dec = (mkey == decisive)
+        mc = ("#1A7A1A" if action == "treat" else color) if is_dec else "#555555"
+        fw = "bold" if is_dec else "normal"
+        ax.text(0.09, y, mname, ha="left", va="center",
+                fontsize=9, color=mc, fontweight=fw)
+        ax.text(0.50, y, f"{mval:.2f}", ha="center", va="center",
+                fontsize=9, color=mc, fontweight=fw)
+        ax.text(0.98, y, f"τ={mtau}", ha="right", va="center",
+                fontsize=7, color=(mc if is_dec else "#BBBBBB"), style="italic")
 
-    # Value annotations
-    for yp, v in zip(y_pos, bar_vals):
-        ax_bar.text(min(v + 0.03, 0.93), yp, f"{v:.2f}",
-                    va="center", ha="left", fontsize=9, fontweight="bold")
-
-    # Disease prediction title
-    pred_cls = int(probs.argmax())
-    conf     = float(probs.max())
-    gt_cls   = int(Y_test[idx])
-    correct  = "✓" if pred_cls == gt_cls else "✗"
-    ax_bar.set_title(
-        f"Disease: {CLASS_NAMES[pred_cls]} ({conf:.0%}) {correct}",
-        fontsize=9, pad=4,
-        color="#2A8A2A" if pred_cls == gt_cls else "#CC2222"
-    )
-
-    # ── decision badge ────────────────────────────────────────────────────────
-    ax_dec = fig.add_subplot(gs[ri, 2])
-    ax_dec.set_xlim(0, 1); ax_dec.set_ylim(0, 1)
-    ax_dec.set_xticks([]); ax_dec.set_yticks([])
-    for sp_name in ax_dec.spines.values():
-        sp_name.set_visible(False)
-
-    rect = mpatches.FancyBboxPatch(
-        (0.08, 0.35), 0.84, 0.30,
-        boxstyle="round,pad=0.04",
-        linewidth=2.5,
-        edgecolor=color,
-        facecolor=color + "25"
-    )
-    ax_dec.add_patch(rect)
-    ax_dec.text(0.5, 0.52, action.upper(),
-                ha="center", va="center",
-                fontsize=14, fontweight="bold", color=color)
-    ax_dec.text(0.5, 0.18, subtitle,
-                ha="center", va="center",
-                fontsize=8, color="#444444",
-                linespacing=1.3)
+    ax.plot([0.07, 1.0], [0.07, 0.07], color="#CCCCCC", lw=0.8)
+    ax.text(0.53, 0.03, f"{CLASS_NAMES[pred_cls]} · {conf:.0%} · {correct}",
+            ha="center", va="bottom", fontsize=8, color=dcol, fontweight="bold")
 
 out_path = REPO / args.out
 out_path.parent.mkdir(parents=True, exist_ok=True)

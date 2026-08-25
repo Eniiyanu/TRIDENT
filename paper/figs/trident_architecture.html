@@ -168,11 +168,8 @@
       <line x1="765" y1="225" x2="820" y2="225" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-green)"/>
       <text x="792.5" y="215" font-size="11" font-weight="700" text-anchor="middle" fill="#047857" class="mono">s_dis</text>
 
-      <line x1="765" y1="390" x2="820" y2="390" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
-      <text x="792.5" y="380" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8" class="mono">q̂</text>
-
       <!-- Impetig Head bypasses calibration, goes directly to triage logic -->
-      
+
       <text x="792.5" y="545" font-size="11" font-weight="700" text-anchor="middle" fill="#b91c1c" class="mono">p̂_imp</text>
 
       <!-- Temperature Scaling Box - Emerald Green Theme -->
@@ -180,19 +177,14 @@
       <text x="907.5" y="222" font-size="12.5" font-weight="800" text-anchor="middle" fill="#065f46">Temperature Scaling</text>
       <text x="907.5" y="244" font-size="11" font-weight="600" text-anchor="middle" fill="#047857" class="mono">s_cal = s / 1.78</text>
 
-      <!-- Conformal Prediction Box - Steel Blue Theme -->
-      <rect x="820" y="355" width="175" height="70" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-      <text x="907.5" y="387" font-size="12.5" font-weight="800" text-anchor="middle" fill="#1e40af">Conformal Prediction</text>
-      <text x="907.5" y="409" font-size="11" font-weight="600" text-anchor="middle" fill="#1d4ed8" class="mono">τ_q = 0.892</text>
-
-
       <!-- ==================== STAGE 5: TRIAGE LOGIC ==================== -->
       <!-- Connections to Triage Logic (Color-Coded with diagonal entries) -->
       <path d="M 995 225 L 1020 225 L 1050 300" fill="none" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-green)"/>
       <text x="1015" y="215" font-size="11" font-weight="700" text-anchor="middle" fill="#047857" class="mono">p̃</text>
 
-      <line x1="995" y1="390" x2="1050" y2="390" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
-      <text x="1022.5" y="380" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8" class="mono">q̂</text>
+      <!-- Quality head bypasses calibration, goes directly to triage logic -->
+      <line x1="765" y1="390" x2="1050" y2="390" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <text x="907.5" y="380" font-size="11" font-weight="700" text-anchor="middle" fill="#1d4ed8" class="mono">q̂</text>
 
       <!-- Impetig Head bypasses calibration, goes directly to triage logic -->
       <path d="M 765 555 L 1020 555 L 1050 480" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow-red)"/>
