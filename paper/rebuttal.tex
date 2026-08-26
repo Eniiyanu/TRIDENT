@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\title{Response to Reviewers\\\large TRIDENT: Safety-Gated, On-Device Triage for Paediatric Teledermatology on Pigmented Skin\\Submission \#25, MIRASOL 2026}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+We thank both reviewers for detailed, constructive reviews. Both independently flagged the same core issue -- an unmatched comparison in the triage-policy ablation -- and Reviewer Qcyi additionally raised a sharp concern about whether the retake action's quality signal generalizes beyond the corruption type it was trained on. We addressed both directly with new experiments rather than reframing around the existing results, and report the outcomes honestly, including where they complicate rather than support the original framing. All changes are reflected in the camera-ready manuscript.
+
+\section*{Reviewer bXGs}
+
+\paragraph{Weakness 1 -- unmatched ablation comparison (Table 5 row 3).}
+We agree the original comparison conflated gate aggressiveness with routing signal. The revised Table~6 adds a test-set column and reports each policy's own validation-tuned configuration compared on held-out test (previously only reported informally in text). Tuning magnitude-routing and source-aware routing independently on validation and comparing both on test, magnitude-routing reaches test cost 0.347 versus 0.373 for source-aware -- magnitude is not outperformed, even in the fair comparison. We report this plainly (Sec.~3.5, ``Triage Policy Ablation'') rather than obscuring it, and devote a new subsection (Sec.~3.6, ``Why Magnitude Routing Matches Source-Aware Cost'') to explaining the mechanism.
+
+\paragraph{Weakness 4 -- no disease-only single-task baseline.}
+We trained a genuine single-task disease-only baseline: same EfficientNet-B0 architecture and three seeds, with the quality and impetiginization heads' loss weights set to zero so no gradient reaches them. This is now Table~1's second row. Subject balanced accuracy is 0.707 for the single-task model versus 0.703 for the multi-task model (standard deviation across seeds 0.0085 for the multi-task run) -- within normal seed variation, and if anything marginally in the single-task model's favor -- while the multi-task model calibrates measurably better (ECE 0.069 vs.\ 0.091; Brier 0.414 vs.\ 0.432). We conclude jointly training the auxiliary heads does not measurably cost disease-classification accuracy, and state this directly in the text.
+
+\paragraph{Weakness 3 -- generalization beyond JPEG training distribution.}
+See our response to Reviewer Qcyi's Weakness 1 below, which raises the identical concern in sharper form; we address both there with a single new experiment.
+
+\paragraph{Weaknesses 2, 5, 6 -- stronger contemporary baselines, cost-matrix sensitivity analysis, external/multi-dataset validation.}
+These remain open limitations. Given the camera-ready timeline we prioritized the matched-ablation and single-task-baseline experiments above, which were raised by both reviewers and go to the paper's central claims, over broadening baselines or datasets. We have added explicit acknowledgment of each as a limitation (Sec.~3, ``Limitations,'' items (ii) and (iv)) rather than leaving them unaddressed, and view them as the natural next steps beyond this workshop paper.
+
+\section*{Reviewer Qcyi}
+
+\paragraph{Weakness 1 / Question 1 -- does the retake action survive its own deployment story? Have you tested $\hat{q}$ on genuinely blurred or poorly-lit captures?}
+This is the most consequential point raised in either review, and we tested it directly rather than arguing around it. We repeated the controlled degradation sweep with Gaussian blur (radius $\in\{1,2,4,6,8,12\}$px, a corruption type never seen in training) on the same test subset used for the JPEG analysis. The result confirms the concern: $\hat{q}$ does not track blur severity at all (Pearson $r=0.11$, versus $r=-0.74$ for JPEG), and shows no significant difference between blur-flipped and non-flipped images at any radius tested ($p\ge0.26$ throughout). We report this as a new limitation (Sec.~3, item (iii)) and a new discussion paragraph (``Generalization to an unseen corruption,'' Sec.~3.6): the quality head, trained only on synthetic JPEG compression, does not generalize to a structurally different corruption family, and this failure would not be visible in an in-distribution evaluation alone -- $\hat{q}$ still produces plausible-looking numbers, just numbers uncorrelated with the actual failure mode. We do not believe this invalidates the retake action's value for the JPEG-recompression failure mode PASSION and WhatsApp's own pipeline actually exhibit, but we agree it is a real and previously untested gap, and we say so plainly rather than defending the original claim as stated.
+
+\paragraph{Weakness 2 / Question 3 -- is the source-aware routing claim supported once both policies are matched and independently tuned?}
+Addressed together with Reviewer bXGs's Weakness 1 above: no, not on this cost metric. We report the matched-and-tuned comparison honestly (test cost 0.347 for magnitude-routing vs.\ 0.373 for source-aware routing) and do not retain the original, unmatched framing. Rather than withdraw the contribution, we ran a further diagnostic (a controlled JPEG sweep correlating $\hat{q}$ and the confidence-derived uncertainty signal $u$ against ground-truth compression level) to understand \emph{why} the two policies produce comparable cost despite $\hat{q}$ and $u$ measuring genuinely different, near-orthogonal properties ($r=0.08$): $\hat{q}$ tracks input degradation broadly ($r=-0.74$ vs.\ QF) while $u$ is flat in aggregate ($r=-0.04$) but is more than doubled specifically on the minority of images where compression actually flips the diagnosis (Mann--Whitney $p<0.0001$), despite never being supervised on image quality. We now frame the quality head's contribution around interpretability and input-level diagnosis (Sec.~3.6, ``Why three heads, not one score'') rather than aggregate cost superiority, which the data does not support.
+
+\paragraph{Weakness 3 / Question 2 -- no baseline re-run; can you report a disease-only baseline with seed variance?}
+Yes -- see our response to Reviewer bXGs's Weakness 4 above. The same new Table~1 row and three-seed result answers both reviewers' versions of this request.
+
+\paragraph{Weakness 4 / Question 4 -- safety recall moves the wrong way at the default threshold; why $\tau_\mathrm{imp}=0.5$ rather than lower?}
+We did not have a new experiment to run here, but we agree the tension deserved more direct framing than the original submission gave it. The paper already reported a threshold-selection table (now Table~4) spanning $\tau_\mathrm{imp}\in\{0.1,0.5,0.7\}$ with the safety-first setting ($\tau_\mathrm{imp}=0.1$) recovering 98.5\% sensitivity at the cost of offline resolution collapsing to 11.2\%. We have sharpened the surrounding text (Sec.~4, ``Choosing a threshold'') to present $\tau_\mathrm{imp}=0.5$ explicitly as one configurable point on this curve -- appropriate for an urban health centre with reasonable specialist access -- rather than a universal default, and to state the offline-resolution/missed-infection trade-off plainly rather than deferring it entirely to the table. We agree a genuinely safety-first deployment should run at $\tau_\mathrm{imp}=0.1$ or lower, and say so.
+
+\section*{Summary of changes}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Table~1: added a single-task (disease-only) baseline row, three seeds.
+    \item Table~6: added a test-cost column and each policy's own validation-tuned configuration, replacing the previous unmatched comparison.
+    \item New Sec.~3.6 (``Why Magnitude Routing Matches Source-Aware Cost''): controlled JPEG correlation sweep explaining the matched-ablation result, plus a Gaussian-blur generalization test addressing Reviewer Qcyi's central concern.
+    \item Limitations (Sec.~3): added explicit acknowledgment that the quality head does not generalize outside its JPEG training distribution.
+    \item Sec.~4 (``Choosing a threshold''): reframed the default threshold as one point on an explicit deployment-context trade-off curve rather than a single recommended value.
+\end{itemize}
+
+We believe the revised manuscript is more honest about what the ablation supports and does not support, and we thank the reviewers for pushing on exactly the comparisons that mattered.
+
+\end{document}

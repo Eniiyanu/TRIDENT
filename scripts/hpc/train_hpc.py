@@ -52,6 +52,10 @@ parser.add_argument("--focal_gamma",      type=float, default=0.0,
                     help=">0 uses binary focal loss for the impetig head (e.g. 2.0)")
 parser.add_argument("--focal_alpha",      type=float, default=0.75,
                     help="Focal loss alpha (positive-class weight, default 0.75)")
+parser.add_argument("--w_imp",            type=float, default=1.0,
+                    help="Loss weight for the impetig head; 0.0 disables its gradient (single-task baseline)")
+parser.add_argument("--w_q",              type=float, default=1.0,
+                    help="Loss weight for the quality head; 0.0 disables its gradient (single-task baseline)")
 parser.add_argument("--workers",          type=int,
                     default=int(os.environ.get("SLURM_CPUS_PER_TASK", 6)))
 parser.add_argument("--out_dir",          default="results/hpc_out")
@@ -137,9 +141,10 @@ for seed in args.seeds:
     pw  = torch.tensor([D.impetig_pos_weight(train_f) * args.imp_pw_boost],
                        dtype=torch.float32, device=DEVICE)
     crit = TridentLoss(cw, pw, label_smoothing=args.label_smoothing,
-                       focal_gamma=args.focal_gamma, focal_alpha=args.focal_alpha)
+                       focal_gamma=args.focal_gamma, focal_alpha=args.focal_alpha,
+                       w_imp=args.w_imp, w_q=args.w_q)
     log(f"impetig pos_weight = {pw.item():.2f}  label_smoothing = {args.label_smoothing}  "
-        f"focal_gamma = {args.focal_gamma}")
+        f"focal_gamma = {args.focal_gamma}  w_imp = {args.w_imp}  w_q = {args.w_q}")
 
     opt   = torch.optim.AdamW(net.parameters(), lr=1e-4, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs, eta_min=1e-6)
@@ -226,6 +231,8 @@ summary = {
     "imp_pw_boost":      args.imp_pw_boost,
     "focal_gamma":       args.focal_gamma,
     "focal_alpha":       args.focal_alpha,
+    "w_imp":             args.w_imp,
+    "w_q":               args.w_q,
     "per_seed":          per_seed,
     "val_macro_f1_mean": round(float(np.mean(f1s)), 4),
     "val_macro_f1_std":  round(float(np.std(f1s)),  4),

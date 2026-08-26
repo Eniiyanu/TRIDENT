@@ -1,0 +1,124 @@
+\documentclass{article}
+
+\PassOptionsToPackage{numbers, compress}{natbib}
+
+% Submission (double-blind workshop review): omit `final`.
+% The style file auto-hides the \author block below and prints
+% "Anonymous Author(s)" regardless of its contents until `final` is added.
+\usepackage[dblblindworkshop]{neurips_2026}
+\workshoptitle{GlobalSouthAI @ NeurIPS 2026}
+% On acceptance, switch to:
+% \usepackage[dblblindworkshop, final]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\title{TRIDENT: Safety-Gated, On-Device Triage for Paediatric \\ Teledermatology on Pigmented Skin}
+
+\author{%
+  Oluwaferanmi Oladepo \\
+  Federal University of Technology, Akure, Nigeria \\
+  \texttt{oladepoict205810@futa.edu.ng} \\
+  \And
+  Nunsi Shiaki \\
+  Federal University of Technology, Akure, Nigeria \\
+  \texttt{shiakinncpe2020@futa.edu.ng} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Sub-Saharan Africa (SSA) has fewer than one dermatologist per million people, and care increasingly flows through WhatsApp, which recompresses every photo before any model sees it. Existing teledermatology classifiers are forced-choice: every image receives a diagnosis regardless of whether it is readable or the model is confident, conflating a blurry photo (needs a \emph{retake}) with a genuinely ambiguous case (needs specialist \emph{referral}). We present TRIDENT, a 4M-parameter multi-task EfficientNet-B0 deployed on-device (8.1MB FP16 ONNX, 73ms median on a Samsung Galaxy A34) that routes each image to \{retake, treat, refer\} via three lightweight heads for image quality, diagnostic uncertainty, and a safety gate for secondary bacterial infection (impetiginization), where steroid treatment on an infected lesion is actively harmful. On PASSION (four SSA countries, Fitzpatrick III--VI), TRIDENT matches a ResNet-50 baseline (subject balanced accuracy 0.703 vs.\ 0.70) while resolving 57\% of encounters fully offline. Beyond the system itself, we report two deployment lessons we think generalize: (1) a dedicated image-quality signal and simple confidence-based uncertainty are nearly interchangeable for routing cost in aggregate, despite measuring genuinely different, near-orthogonal properties ($r=0.08$) -- because uncertainty happens to spike specifically on the cases degradation actually breaks; and (2) that quality signal, trained only on JPEG compression, fails to generalize to a different corruption family (synthetic blur, $r=0.11$ vs.\ $r=-0.74$ for JPEG) -- a caution against assuming one synthetic degradation model covers the real capture failures CHWs actually produce in the field.
+\end{abstract}
+
+\section{Introduction}
+
+Skin disease affects an estimated 900 million people globally, disproportionately in SSA, where dermatologist density is under one per million~\citep{Mosam2015}. The consultation pathway increasingly runs through WhatsApp, whose JPEG recompression can substantially degrade image quality before any AI system sees it~\citep{WhatsappQuality}. Existing teledermatology AI treats classification as forced-choice: every image gets a diagnosis regardless of readability or confidence, conflating two distinct failures -- an obscured photo needs a \emph{retake}; a readable but ambiguous case needs \emph{specialist referral}, a resource scarce across SSA. Selective-prediction methods~\citep{Geifman2017,ConformalDeferral2026} defer on uncertainty magnitude alone, but a blurry image and an ambiguous case depress confidence equally; a clinically meaningful system must route on the \emph{source} of that uncertainty, not just its magnitude. A third, independent safety requirement comes from the PASSION dataset~\citep{PASSION2024}: secondary bacterial infection (impetiginization) is common in paediatric SSA patients and requires antibiotics -- topical steroids on an infected lesion are actively harmful, yet no prior teledermatology system incorporates an impetiginization safety gate. Foundation-model approaches improve in-distribution accuracy~\citep{Groger2024} but assume server-grade compute and clean images, neither available on a 2GB Android device receiving a recompressed WhatsApp photo; conformal and Bayesian uncertainty methods~\citep{Angelopoulos2023,Kendall2017,ConformalSkin2024,ConformalFairness2025} detect ambiguous cases but do not distinguish quality failure from epistemic failure, the distinction this work is built around.
+
+This paper makes two kinds of contribution. First, a working system: TRIDENT, evaluated end-to-end on PASSION with an on-device latency and size budget suited to low-end Android hardware common in SSA clinics. Second, and more relevant to this venue, two honest deployment lessons that emerged only once we tried to justify the system's design choices with data rather than intuition -- both are cautionary, and both are specific to the constraint that a Global South deployment cannot assume a single synthetic corruption model captures the real failure modes of field photography.
+
+\section{Method}
+
+We use PASSION~\citep{PASSION2024}: 4{,}901 images, 1{,}653 paediatric subjects, four disease classes, binary impetiginization labels, Fitzpatrick III--VI, across Guinea, Madagascar, Malawi, and Tanzania. TRIDENT is an EfficientNet-B0 backbone ($\approx$4.02M parameters) with three linear heads on the pooled feature: disease ($\mathbb{R}^4$), quality $\hat{q}\in[0,1]$ (higher = more degraded), and impetiginization risk $\hat{p}_\mathrm{imp}\in[0,1]$. Quality supervision is free: we apply on-the-fly JPEG recompression at quality factor $\mathrm{QF}\in\{30,\ldots,100\}$ during training and set the target $q=1-\mathrm{QF}/100$, with no separate annotation. The impetiginization head uses binary focal loss~\citep{Lin2017} ($\gamma=2,\alpha=0.75$); the disease head uses class-weighted cross-entropy. We train three seeds with AdamW, cosine annealing, and early stopping, and ensemble temperature-scaled~\citep{Guo2017} predictions at inference.
+
+A deterministic, cost-sensitive~\citep{Elkan2001} policy maps calibrated outputs to actions in priority order: refer if $\hat{p}_\mathrm{imp}\ge\tau_\mathrm{imp}$ (safety gate, highest priority); else retake if $\hat{q}\ge\tau_q$; else treat if $u\le\tau_u$; else refer -- where $u=1-\max_c\tilde{p}(c\mid x)$ is confidence-derived uncertainty. Default thresholds $\tau_\mathrm{imp}=0.5,\tau_q=0.5,\tau_u=0.3$ were chosen on validation to minimize a clinical cost matrix (retake 0.10, correct treat 0, refer 0.30, wrong treat 1.00, treat an infected lesion 5.00).
+
+\section{Results}
+
+\begin{table}[h]
+\caption{Classification on the clean PASSION test set. The single-task row (same architecture/seeds, quality and impetig.\ heads receive no gradient) isolates whether multi-task training costs disease accuracy: it does not, and multi-task calibrates better.}
+\label{tab:t1}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & BA (subj) & F1 (subj) & ECE & Brier \\
+\midrule
+ResNet-50~\citep{PASSION2024} & 0.70 & --- & --- & --- \\
+TRIDENT, single-task (disease only) & 0.707 & 0.703 & 0.091 & 0.432 \\
+TRIDENT (ours), multi-task & \textbf{0.703} & 0.708 & \textbf{0.069} & \textbf{0.414} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+TRIDENT matches the ResNet-50 baseline (Table~\ref{tab:t1}) while adding calibrated, action-oriented triage. The impetiginization head reaches F1 0.647 (AUROC 0.884, 95\% CI [0.86, 0.91]) against a baseline F1 of 0.63 at higher precision (0.694 vs.\ 0.52); at $\tau_\mathrm{imp}=0.1$, sensitivity reaches 98.5\% (2/198 missed infections). On-device, the FP16 ONNX export is 8.1MB and runs at 73ms median (p95 76ms) on a Samsung Galaxy A34; 57\% of encounters resolve fully offline at the default threshold, cutting specialist referral load accordingly, at a cost of 25.8\% of infections initially reaching local treatment (recoverable to 1.0\% at the safety-first threshold).
+
+\begin{table}[h]
+\caption{Mean clinical cost (lower = better), each policy independently tuned on validation and compared on held-out test. Confidence-only lacks both retake and the safety gate.}
+\label{tab:t6}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Triage policy & Val cost & Test cost \\
+\midrule
+Confidence-only (no retake, no gate) & 0.349 & 0.530 \\
+Uncertainty-magnitude routing (retake + gate) & \textbf{0.193} & \textbf{0.347} \\
+Quality-source routing (retake + gate) & 0.237 & 0.373 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Adding retake and the safety gate cuts cost 12\% on test over confidence-only deferral. The more surprising result is in Table~\ref{tab:t6}: independently tuning a policy that routes retake decisions by raw uncertainty magnitude $u$ against one that routes by the source-specific quality signal $\hat{q}$, the two are statistically indistinguishable, and if anything $u$-routing is slightly cheaper on both splits. Section~\ref{sec:lessons} explains why this is not evidence that the dedicated quality head is unnecessary.
+
+\section{Lessons for Deployment}
+\label{sec:lessons}
+
+\paragraph{Lesson 1: near-identical routing cost does not mean redundant signals.} A controlled JPEG degradation sweep (QF $\in\{10,\ldots,90\}$ plus the original, three-seed ensemble) shows $\hat{q}$ tracks compression almost perfectly (Pearson $r=-0.74$ against QF) while $u$ is essentially flat ($r=-0.04$); the two signals are themselves near-orthogonal ($r=0.08$). They measure different things: $\hat{q}$ reflects generic input degradation, present in nearly every compressed image regardless of outcome; $u$ reflects decision-specific instability. At QF=30, only 2.7\% of images actually flip from a correct diagnosis to an incorrect one under compression -- the true ceiling on what any retake policy can rescue at that severity -- and $u$ is not blind to that 2.7\%: it is more than double on the images degradation actually flips versus those it does not (0.553 vs.\ 0.248, Mann--Whitney $p<0.0001$), despite carrying no aggregate correlation with compression level. $u$ was never supervised on image quality; its elevation on flipped cases likely reflects that near-decision-boundary predictions are disproportionately vulnerable to any added noise. In other words, a signal can be practically redundant for one narrow routing decision while still being conceptually necessary for everything else a deployed system needs -- explaining \emph{why} a case was deferred, and flagging unreadable images as a property of the input rather than a property of one classifier's opinion.
+
+\paragraph{Lesson 2: a synthetic degradation model does not generalize across corruption families, and the failure is silent.} A CHW's retake does not fix JPEG recompression -- WhatsApp recompresses the retake identically -- so the failures a retake action should actually catch (blur, poor focus, bad lighting) are a different corruption family entirely, and $\hat{q}$ is trained only on JPEG. Repeating the sweep with Gaussian blur (radius $\in\{1,\ldots,12\}$px, unseen in training) confirms the risk: $\hat{q}$ does not track blur severity at all ($r=0.11$, versus $r=-0.74$ for JPEG), and shows no significant difference between blur-flipped and non-flipped images at any radius tested ($p\ge0.26$ throughout). Critically, this failure would not show up in an in-distribution evaluation -- $\hat{q}$ still reports plausible-looking numbers, just numbers uncorrelated with the actual failure mode. $u$'s decision-relevant elevation, by contrast, does transfer to blur ($p=0.009$ at radius 2, strengthening to $p<0.0001$ by radius 6), providing a safe but less actionable fallback (\emph{refer} instead of a false-confident \emph{treat}). For any Global South deployment building a quality or difficulty head from a single cheap synthetic corruption source -- often JPEG, because it is easy to simulate -- this is a concrete warning: validate against the corruption types your specific capture pipeline and hardware actually produce, not just the one you trained on.
+
+\section{Limitations and Conclusion}
+
+Evaluation is on a single dataset; PASSION's test-split metadata lacks per-image Fitzpatrick labels, so we cannot disaggregate by skin tone directly (country serves as an imperfect proxy). The cost matrix is expert-elicited. Results span three seeds; prospective clinical evaluation is future work. TRIDENT shows that source-aware triage, a free-to-supervise quality signal, and a dedicated infection safety gate together produce a system that fits on the lowest-end Android hardware still common in SSA clinics -- but the two lessons above matter more broadly than this one system: aggregate cost metrics can hide whether a signal is doing its conceptual job, and a quality head is only as trustworthy as the corruption family it was actually trained on.
+
+% NOTE: the neurips_2026.sty `ack` environment does NOT auto-hide under
+% anonymous review (verified against the style file source -- the template's
+% own instructions claiming it does are inaccurate for this version), so we
+% gate it manually here rather than leak acknowledgment text pre-review.
+\makeatletter
+\if@anonymous
+\else
+\begin{ack}
+We thank the MIRASOL organizers for connecting us with compute resources provided by the Digital Research Alliance of Canada. We declare no competing interests.
+\end{ack}
+\fi
+\makeatother
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\newpage
+\input{checklist.tex}
+
+\end{document}
