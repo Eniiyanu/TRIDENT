@@ -17,7 +17,7 @@
 \item {\bf Limitations}
     \item[] Question: Does the paper discuss the limitations of the work performed by the authors?
     \item[] Answer: \answerYes{}
-    \item[] Justification: Section 5 discusses single-dataset evaluation, the lack of per-image Fitzpatrick metadata for skin-tone disaggregation, the expert-elicited cost matrix, and the three-seed scope of the results.
+    \item[] Justification: Section 5 discusses single-dataset and single-backbone evaluation, the use of synthetic corruptions only (so the retake branch is not validated on real retake-correctable failures), the absence of a conformal-deferral comparison, the lack of per-image Fitzpatrick metadata for skin-tone disaggregation, the expert-elicited cost matrix, and the three-seed scope of the results.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper has no limitation while the answer \answerNo{} means that the paper has limitations, but those are not discussed in the paper. 
@@ -95,7 +95,7 @@
 \item {\bf Experiment statistical significance}
     \item[] Question: Does the paper report error bars suitably and correctly defined or other appropriate information about the statistical significance of the experiments?
     \item[] Answer: \answerYes{}
-    \item[] Justification: The impetiginization AUROC is reported with a bootstrap 95\% confidence interval (Sec.\ 3), and Section 4's deployment-lesson findings report Pearson correlation coefficients and Mann--Whitney significance tests. Point-estimate metrics in Table 1 and Table 2 are three-seed ensemble means without per-seed variance reported, due to space.
+    \item[] Justification: The impetiginization AUROC is reported with a bootstrap 95\% confidence interval (Sec.\ 3), and Section 4's deployment-lesson findings report Pearson correlation coefficients and Mann--Whitney significance tests. Multi-task subject balanced accuracy in Table 1 is reported with its standard deviation across three seeds (0.009), which the text uses to qualify the ``on par with ResNet-50'' claim; the ResNet-50 figure is quoted from prior work and has no variance. Other point estimates (Table 1's remaining cells and Table 2's costs) are reported without per-seed variance or confidence intervals, due to space.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not include experiments.
@@ -213,8 +213,8 @@
 \item {\bf Declaration of LLM usage}
     \item[] Question: Does the paper describe the usage of LLMs if it is an important, original, or non-standard component of the core methods in this research? Note that if the LLM is used only for writing, editing, or formatting purposes and does \emph{not} impact the core methodology, scientific rigor, or originality of the research, declaration is not required.
     %this research? 
-    \item[] Answer: \answerTODO{} % Replace by \answerYes{}, \answerNo{}, or \answerNA{}.
-    \item[] Justification: \justificationTODO{}
+    \item[] Answer: \answerYes{}
+    \item[] Justification: LLM assistance (Claude) was used for prose drafting, LaTeX formatting, and editorial revision of this manuscript. It was not used to design experiments, develop the TRIDENT architecture or training methodology, or run the analyses behind the reported results, which are the authors' own work. The question's own guidance states that declaration is not required when LLM use is limited to writing, editing, or formatting, but we disclose it here regardless.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the core method development in this research does not involve LLMs as any important, original, or non-standard components.

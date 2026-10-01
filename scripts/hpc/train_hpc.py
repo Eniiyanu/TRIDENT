@@ -56,6 +56,10 @@ parser.add_argument("--w_imp",            type=float, default=1.0,
                     help="Loss weight for the impetig head; 0.0 disables its gradient (single-task baseline)")
 parser.add_argument("--w_q",              type=float, default=1.0,
                     help="Loss weight for the quality head; 0.0 disables its gradient (single-task baseline)")
+parser.add_argument("--quality_corruption", default="jpeg", choices=["jpeg", "retake", "mixed"],
+                    help="Corruption family supervising the quality head: 'jpeg' (original, "
+                         "WhatsApp recompression), 'retake' (blur/exposure -- failures an actual "
+                         "retake can fix), or 'mixed' (both, drawn per-sample)")
 parser.add_argument("--workers",          type=int,
                     default=int(os.environ.get("SLURM_CPUS_PER_TASK", 6)))
 parser.add_argument("--out_dir",          default="results/hpc_out")
@@ -74,7 +78,8 @@ USE_AMP = (DEVICE == "cuda")
 log(f"Device: {DEVICE}  arch={args.arch}  seeds={args.seeds}  workers={args.workers}  amp={USE_AMP}")
 log(f"label_smoothing={args.label_smoothing}  imp_pw_boost={args.imp_pw_boost}  "
     f"focal_gamma={args.focal_gamma}  focal_alpha={args.focal_alpha}  "
-    f"epochs={args.epochs}  patience={args.patience}")
+    f"epochs={args.epochs}  patience={args.patience}  "
+    f"quality_corruption={args.quality_corruption}")
 if DEVICE == "cuda":
     log(f"GPU: {torch.cuda.get_device_name(0)}  "
         f"mem={torch.cuda.get_device_properties(0).total_memory/1e9:.1f}GB")
@@ -105,7 +110,7 @@ def _worker_init(_):
 
 
 def make_dl(frame, train):
-    ds = D.PassionDataset(frame, train=train)
+    ds = D.PassionDataset(frame, train=train, quality_corruption=args.quality_corruption)
     nw = args.workers
     return DataLoader(
         ds, batch_size=32, shuffle=train, num_workers=nw,
@@ -233,6 +238,7 @@ summary = {
     "focal_alpha":       args.focal_alpha,
     "w_imp":             args.w_imp,
     "w_q":               args.w_q,
+    "quality_corruption": args.quality_corruption,
     "per_seed":          per_seed,
     "val_macro_f1_mean": round(float(np.mean(f1s)), 4),
     "val_macro_f1_std":  round(float(np.std(f1s)),  4),

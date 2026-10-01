@@ -44,3 +44,37 @@ def gaussian_blur(img_bgr, k=7):
 def brightness(img_bgr, factor=0.5):
     """Held-out lighting degradation (NOT used in training)."""
     return np.clip(img_bgr.astype(np.float32) * factor, 0, 255).astype(np.uint8)
+
+
+# --- Retake-correctable corruptions ------------------------------------------
+# Unlike JPEG recompression (WhatsApp re-applies it identically to any retake), these are
+# acquisition failures a CHW's retake can actually fix: reshoot steadier (blur), reshoot
+# with better lighting (exposure). Used to supervise an alternate quality-head target
+# (data.PassionDataset(quality_corruption="retake"|"mixed")) so q-hat's training
+# distribution matches what the retake action is meant to catch, per the reviewer
+# question this answers (Lesson 2 / camera-ready response to Reviewer FYCA).
+RETAKE_MAX_BLUR_RADIUS = 12.0   # matches BLUR_LEVELS max in eval_blur_diagnostic.py
+RETAKE_DARK_FACTOR = 0.75       # severity=1 -> brightness * 0.25 (near-black)
+RETAKE_BRIGHT_FACTOR = 1.5      # severity=1 -> brightness * 2.5 (blown out, then clipped)
+
+
+def blur_severity(img_bgr, severity, max_radius=RETAKE_MAX_BLUR_RADIUS):
+    """Gaussian blur scaled by severity in [0,1] (0 = no blur, 1 = max_radius px)."""
+    if severity <= 0:
+        return img_bgr
+    radius = severity * max_radius
+    k = int(2 * round(radius) + 1)
+    if k <= 1:
+        return img_bgr
+    return cv2.GaussianBlur(img_bgr, (k, k), 0)
+
+
+def exposure_severity(img_bgr, severity, direction="dark"):
+    """Under- or over-exposure scaled by severity in [0,1]. direction: 'dark' or 'bright'."""
+    if severity <= 0:
+        return img_bgr
+    if direction == "dark":
+        factor = 1.0 - RETAKE_DARK_FACTOR * severity
+    else:
+        factor = 1.0 + RETAKE_BRIGHT_FACTOR * severity
+    return np.clip(img_bgr.astype(np.float32) * factor, 0, 255).astype(np.uint8)

@@ -12,8 +12,9 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from .config import CLS2IDX, IMG_SIZE, IMAGENET_MEAN, IMAGENET_STD, QF_SWEEP, RESIZE_CHOICES, SEED, N_CLASSES
-from .degrade import simulate_whatsapp
+from .config import (CLS2IDX, IMG_SIZE, IMAGENET_MEAN, IMAGENET_STD, QF_SWEEP, RESIZE_CHOICES,
+                     RETAKE_SEVERITIES, RETAKE_KINDS, SEED, N_CLASSES)
+from .degrade import simulate_whatsapp, blur_severity, exposure_severity
 
 
 # --- frames -----------------------------------------------------------------
@@ -116,14 +117,25 @@ class PassionDataset(_DatasetBase):
       - train=True  : random on-the-fly degradation (prob degrade_p) for the deployment channel.
       - fixed_qf=N  : every image degraded at QF=N (for the per-QF evaluation sweep).
       - else        : clean (eval / in-distribution).
+
+    quality_corruption selects what family of corruption supervises the quality target q:
+      - "jpeg"   (default): JPEG recompression only, q = 1 - QF/100. Original behaviour.
+      - "retake" : blur / underexposure / overexposure only, q = severity in [0,1]. These
+                   are the failures an actual CHW retake can fix (unlike JPEG, which
+                   WhatsApp reapplies identically to any retake) -- see degrade.py.
+      - "mixed"  : each degraded sample independently draws "jpeg" or "retake".
+    Only affects the train=True, non-fixed_qf branch; fixed_qf sweeps are unchanged.
     """
-    def __init__(self, frame, train=True, degrade_p=0.7, fixed_qf=None, fixed_resize=1.0):
+    def __init__(self, frame, train=True, degrade_p=0.7, fixed_qf=None, fixed_resize=1.0,
+                quality_corruption="jpeg"):
         super().__init__()
+        assert quality_corruption in ("jpeg", "retake", "mixed"), quality_corruption
         self.f = frame.reset_index(drop=True)
         self.train = train
         self.degrade_p = degrade_p
         self.fixed_qf = fixed_qf
         self.fixed_resize = fixed_resize
+        self.quality_corruption = quality_corruption
         self.tf = make_transforms(train)
 
     def __len__(self):
@@ -146,18 +158,29 @@ class PassionDataset(_DatasetBase):
             bgr = cv2.resize(bgr, (max(1, int(w * _s)), max(1, int(h * _s))),
                              interpolation=cv2.INTER_AREA)
         if self.fixed_qf is not None:
-            applied_qf = self.fixed_qf
-            deg = simulate_whatsapp(bgr, applied_qf, self.fixed_resize)
+            deg = simulate_whatsapp(bgr, self.fixed_qf, self.fixed_resize)
+            q = 1.0 - self.fixed_qf / 100.0
         elif self.train and random.random() < self.degrade_p:
-            applied_qf = random.choice(QF_SWEEP)
-            deg = simulate_whatsapp(bgr, applied_qf, random.choice(RESIZE_CHOICES))
+            family = self.quality_corruption
+            if family == "mixed":
+                family = random.choice(("jpeg", "retake"))
+            if family == "retake":
+                # Blur / exposure severity IS the target directly: unlike JPEG's QF,
+                # there's no compression-artifact confound to convert through.
+                kind = random.choice(RETAKE_KINDS)
+                q = random.choice(RETAKE_SEVERITIES)
+                deg = blur_severity(bgr, q) if kind == "blur" else exposure_severity(bgr, q, direction=kind)
+            else:
+                # QF-based quality target: 1 - QF/100 spans [0, 0.70] and varies meaningfully
+                # with compression level. SSIM at 224x224 is insensitive to JPEG (targets
+                # ~0.03 regardless of QF after resize), so the head never learned to
+                # discriminate quality that way.
+                applied_qf = random.choice(QF_SWEEP)
+                deg = simulate_whatsapp(bgr, applied_qf, random.choice(RESIZE_CHOICES))
+                q = 1.0 - applied_qf / 100.0
         else:
-            applied_qf = 100
             deg = bgr
-        # QF-based quality target: 1 - QF/100 spans [0, 0.70] and varies meaningfully
-        # with compression level. SSIM at 224x224 is insensitive to JPEG (targets ≈ 0.03
-        # regardless of QF after resize), so the head never learned to discriminate quality.
-        q = 1.0 - applied_qf / 100.0
+            q = 0.0
         img = PILImage.fromarray(cv2.cvtColor(cv2.resize(deg, (IMG_SIZE, IMG_SIZE)), cv2.COLOR_BGR2RGB))
         x = self.tf(img)
         return x, int(r["disease_idx"]), int(r["impetig_int"]), torch.tensor(q, dtype=torch.float32)

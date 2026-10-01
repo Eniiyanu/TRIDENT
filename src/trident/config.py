@@ -13,6 +13,12 @@ N_CLASSES = len(CLASS_NAMES)
 # --- Degradation / image ----------------------------------------------------
 QF_SWEEP = [100, 90, 80, 70, 60, 50, 40, 30]                     # JPEG quality factors
 RESIZE_CHOICES = [1.0, 1.0, 0.75, 0.5]                           # downscale factors (1.0 weighted)
+
+# Retake-correctable corruption supervision (data.PassionDataset(quality_corruption=...)):
+# blur (bad focus/hand shake) and exposure (bad lighting) are failures an actual retake
+# can fix, unlike JPEG recompression. See src/trident/degrade.py.
+RETAKE_SEVERITIES = [0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]
+RETAKE_KINDS = ["blur", "dark", "bright"]
 IMG_SIZE = 224
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
