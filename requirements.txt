@@ -21,6 +21,7 @@ seaborn
 tensorflow
 onnx
 onnx-tf
+onnxruntime   # scripts/export_int8.py (ONNX FP32/FP16 evaluation)
 
 # Notebook safety — strips outputs before commit (activate once: nbstripout --install)
 nbstripout

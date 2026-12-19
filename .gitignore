@@ -40,3 +40,14 @@ CLAUDE.local.md
 
 
 *.html
+# Kept locally, never committed (patient-derived weights / third-party data and papers)
+results*.zip
+fitzpatrick17k/
+references/*.pdf
+*.tgz
+*.log
+logs/
+SKILL.md
+results_old/
+paper/MIRASOL_25_source.zip
+/paper_globalsouth?*
